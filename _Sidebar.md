@@ -16,18 +16,12 @@
 
 ## CLI Reference
 
-- Commands Overview _(coming soon)_
-- `heimdal wizard` _(coming soon)_
-- `heimdal apply` _(coming soon)_
-- `heimdal sync` _(coming soon)_
-- `heimdal packages` _(coming soon)_
-- `heimdal state` _(coming soon)_
+- [Commands Overview](Commands-Overview)
 
 ## Advanced
 
-- Troubleshooting _(coming soon)_
-- FAQ _(coming soon)_
-- Best Practices _(coming soon)_
+- [Troubleshooting](Troubleshooting)
+- [FAQ](FAQ)
 
 ## Contributing
 

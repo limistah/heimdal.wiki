@@ -8,11 +8,11 @@
 
 - [Package Management](Package-Management)
 - [Configuration](Configuration)
-- Dotfile Management _(coming soon)_
-- Profile System _(coming soon)_
-- Template System _(coming soon)_
-- Secret Management _(coming soon)_
-- Git Sync _(coming soon)_
+- [Dotfile Management](Dotfile-Management)
+- [Profile System](Profile-System)
+- [Template System](Template-System)
+- [Secret Management](Secret-Management)
+- [Git Sync](Git-Sync)
 
 ## CLI Reference
 

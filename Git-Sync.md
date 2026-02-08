@@ -2,6 +2,8 @@
 
 Keep your dotfiles synchronized across multiple machines using Git with Heimdal.
 
+> **Note (v2.0.0):** Heimdal no longer provides `push`, `pull`, `branch`, and `remote` commands. Use native Git commands (`git push`, `git pull`, `git branch`, `git remote`) for these operations. Heimdal focuses on `commit` (with auto-generated messages) and `sync` (pull + apply) for dotfiles-specific workflows.
+
 ## Table of Contents
 
 - [Overview](#overview)
@@ -73,17 +75,14 @@ git commit -m "Initial dotfiles commit"
 # GitHub
 git remote add origin git@github.com:yourusername/dotfiles.git
 
-# Or use Heimdal helper
-heimdal remote add origin git@github.com:yourusername/dotfiles.git
+# Or add remote using Git
+git remote add origin git@github.com:yourusername/dotfiles.git
 ```
 
 **3. Push to remote:**
 
 ```bash
 git push -u origin main
-
-# Or use Heimdal
-heimdal push
 ```
 
 **4. Configure in heimdal.yaml:**

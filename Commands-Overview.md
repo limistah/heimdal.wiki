@@ -30,6 +30,8 @@ Heimdal commands are organized into logical categories:
 | **State** | `state`, `rollback` | Track changes and state management |
 | **Automation** | `auto-sync` | Background sync |
 
+> **v2.0.0 Note:** Heimdal no longer provides `push`, `pull`, `branch`, or `remote` commands. Use native Git commands for these operations. Heimdal focuses on `commit` (auto-messages), `sync` (pull+apply), and `status` (dotfiles-aware).
+
 ## Getting Started
 
 ### `heimdal wizard`
@@ -594,24 +596,21 @@ heimdal status
 heimdal commit -m "Update configs"
 
 # Push to remote
-heimdal push
+git push
 ```
 
 ### Daily Workflow
 
 ```bash
-# Morning: Pull latest changes
-heimdal pull
-
-# Apply changes
-heimdal apply
+# Morning: Pull and apply latest changes
+heimdal sync
 
 # Work: Make changes to configs
 vim ~/.vimrc
 
 # Evening: Commit and push
 heimdal commit -m "Update vim colorscheme"
-heimdal push
+git push
 ```
 
 ### Emergency Commands

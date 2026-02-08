@@ -398,7 +398,7 @@ It's a one-command sync across all your machines.
 ```bash
 # When you make changes
 heimdal commit -m "Update vimrc"
-heimdal push
+git push
 ```
 
 **Automatically:**

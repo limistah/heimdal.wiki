@@ -407,20 +407,20 @@ git add .vimrc
 
 **Pull first:**
 ```bash
-heimdal pull
-heimdal push
+git pull
+git push
 ```
 
 **Rebase:**
 ```bash
-heimdal pull --rebase
-heimdal push
+git pull --rebase
+git push
 ```
 
 **Force push (dangerous!):**
 ```bash
 # Only if you're sure
-heimdal push --force
+git push --force
 ```
 
 ### Detached HEAD State

@@ -2,19 +2,25 @@
 
 Keep your dotfiles synchronized across multiple machines using Git with Heimdal.
 
-> **Note (v2.0.0):** Heimdal no longer provides `push`, `pull`, `branch`, and `remote` commands. Use native Git commands (`git push`, `git pull`, `git branch`, `git remote`) for these operations. Heimdal focuses on `commit` (with auto-generated messages) and `sync` (pull + apply) for dotfiles-specific workflows.
+> **v2.0.0 Update:** Heimdal focuses on dotfiles-specific workflows. Use native Git commands (`git push`, `git pull`, `git branch`, `git remote`) for version control operations. Heimdal provides:
+> - `heimdal commit` - Smart commits with auto-generated messages
+> - `heimdal sync` - Pull from remote + apply configs in one command
+> - `heimdal status` - Dotfiles-aware status checking
+> - `heimdal rollback` - Easy rollback to previous configurations
 
 ## Table of Contents
 
 - [Overview](#overview)
 - [Setup](#setup)
-- [Basic Operations](#basic-operations)
+- [Heimdal Commands](#heimdal-commands)
+- [Git Operations](#git-operations)
 - [Sync Workflow](#sync-workflow)
 - [Conflict Resolution](#conflict-resolution)
-- [Branch Management](#branch-management)
 - [Auto-Sync](#auto-sync)
 - [Rollback](#rollback)
 - [Best Practices](#best-practices)
+- [Troubleshooting](#troubleshooting)
+- [Examples](#examples)
 
 ## Overview
 
@@ -31,14 +37,14 @@ Heimdal uses Git to version control and synchronize your dotfiles across machine
 │  │  ~/dotfiles │            │  ~/dotfiles │            │
 │  └──────┬──────┘            └──────┬──────┘            │
 │         │                           │                   │
-│         │ push                      │ pull              │
+│         │ git push                  │ git pull          │
 │         ▼                           ▼                   │
 │  ┌──────────────────────────────────────────┐          │
 │  │     GitHub / GitLab / Gitea             │          │
 │  │     git@github.com:user/dotfiles        │          │
 │  └──────────────────────────────────────────┘          │
 │         ▲                           │                   │
-│         │ pull                      │ push              │
+│         │ git pull                  │ git push          │
 │         │                           │                   │
 │  ┌──────┴──────┐            ┌──────┴──────┐            │
 │  │  Dotfiles   │            │  Dotfiles   │            │
@@ -72,10 +78,7 @@ git commit -m "Initial dotfiles commit"
 **2. Add remote:**
 
 ```bash
-# GitHub
-git remote add origin git@github.com:yourusername/dotfiles.git
-
-# Or add remote using Git
+# GitHub, GitLab, or any Git hosting
 git remote add origin git@github.com:yourusername/dotfiles.git
 ```
 
@@ -113,7 +116,9 @@ heimdal wizard
 heimdal apply
 ```
 
-## Basic Operations
+## Heimdal Commands
+
+These are dotfiles-specific commands provided by Heimdal.
 
 ### Check Status
 
@@ -139,52 +144,129 @@ Untracked:
 
 ### Commit Changes
 
-Save your changes:
+Save your changes with auto-generated or custom messages:
 
 ```bash
-# Commit with message
-heimdal commit -m "Update vim configuration"
+# Commit with auto-generated message (v2.0.0 default)
+heimdal commit
 
-# Commit with auto-generated message
-heimdal commit --auto
+# Commit with custom message
+heimdal commit -m "Update vim configuration"
 
 # Commit specific files
 heimdal commit -m "Update zsh config" .zshrc
+
+# Commit and push
+heimdal commit -m "Update configs" --push
 ```
 
 The commit command:
 - Auto-stages changed files
-- Creates commit with message
+- Creates commit with message (auto-generated or custom)
 - Shows summary of changes
+- Optionally pushes to remote with `--push`
 
-### Push Changes
+### Sync (Pull + Apply)
 
-Upload changes to remote:
+**The key Heimdal workflow command** - pulls from remote and applies configs in one step:
 
 ```bash
-# Push to default remote (origin)
-heimdal push
+# Sync: pull from remote + apply configs
+heimdal sync
 
-# Push to specific remote
-heimdal push --remote upstream
-
-# Push specific branch
-heimdal push --branch main
+# Sync with commit message (commits local changes first)
+heimdal sync -m "Update shell configs"
 ```
 
-### Pull Changes
+This command:
+1. Commits any local changes (if message provided)
+2. Pulls from remote using Git
+3. Resolves conflicts (if any)
+4. Applies configuration with `heimdal apply`
 
-Download changes from remote:
+## Git Operations
+
+> **v2.0.0+:** Use native Git commands for push, pull, branch, and remote operations.
+
+### Push & Pull
+
+Use standard Git commands:
 
 ```bash
+# Push to remote
+git push
+
+# Push specific branch
+git push origin main
+
 # Pull from remote
-heimdal pull
+git pull
 
 # Pull with rebase
-heimdal pull --rebase
+git pull --rebase
+```
 
-# Pull and auto-apply
-heimdal pull --apply
+### Branch Management
+
+Use native Git for branches:
+
+```bash
+# List branches
+git branch
+git branch -a                    # Include remote branches
+
+# Create branch
+git branch feature-nvim
+git checkout -b feature-nvim     # Create and switch
+
+# Switch branches
+git checkout main
+git switch main                  # Modern Git syntax
+
+# Merge branches
+git merge feature-nvim
+
+# Delete branch
+git branch -d feature-nvim
+```
+
+**Example: Experiment Safely**
+
+```bash
+# Create experiment branch
+git checkout -b experiment-starship
+
+# Make changes
+vim .config/starship.toml
+heimdal commit -m "Try new prompt"
+heimdal apply
+
+# If good, merge to main
+git checkout main
+git merge experiment-starship
+git push
+
+# If bad, delete branch
+git branch -D experiment-starship
+git checkout main
+```
+
+### Remote Management
+
+Use native Git for remotes:
+
+```bash
+# List remotes
+git remote -v
+
+# Add remote
+git remote add upstream git@github.com:upstream/dotfiles.git
+
+# Change remote URL
+git remote set-url origin git@gitlab.com:user/dotfiles.git
+
+# Remove remote
+git remote remove upstream
 ```
 
 ## Sync Workflow
@@ -197,103 +279,84 @@ Sync changes between machines manually:
 # On Machine A: Make changes and push
 vim ~/.vimrc
 heimdal commit -m "Update vimrc"
-heimdal push
+git push
 
-# On Machine B: Pull changes
-heimdal pull
-heimdal apply
-```
-
-### One-Command Sync
-
-```bash
+# On Machine B: Pull and apply changes
 heimdal sync
 ```
 
-This command:
-1. Commits any local changes
-2. Pulls from remote
-3. Resolves conflicts (if any)
-4. Applies configuration
-
-### Sync with Commit
+### One-Command Sync (Recommended)
 
 ```bash
-# Sync with custom message
-heimdal sync -m "Update shell configs"
-
-# Sync and force push
-heimdal sync --force
+# The easiest way: pull + apply in one command
+heimdal sync
 ```
 
 ## Conflict Resolution
 
 ### Detecting Conflicts
 
-Heimdal detects when changes conflict:
+When you run `heimdal sync` or `git pull`, conflicts may occur:
 
 ```bash
-heimdal pull
+git pull
 ```
 
 Output:
 ```
-⚠  Conflict detected in .vimrc
-
-Local changes:
-  - set number
-  + set relativenumber
-
-Remote changes:
-  - set number
-  + set nonumber
-
-Choose resolution:
-  1. Keep local changes
-  2. Keep remote changes
-  3. Manual merge
-  4. Abort pull
+Auto-merging .vimrc
+CONFLICT (content): Merge conflict in .vimrc
 ```
 
 ### Resolution Strategies
 
-**1. Keep Local**
-
-Preserve your local changes:
-
-```bash
-heimdal pull --strategy local
-```
-
-**2. Keep Remote**
-
-Use remote version:
-
-```bash
-heimdal pull --strategy remote
-```
-
-**3. Manual Merge**
-
-Resolve conflicts manually:
+**Manual Merge:**
 
 ```bash
 # Pull (stops on conflict)
-heimdal pull
+git pull
 
-# Fix conflicts in editor
+# Edit conflicted file
 vim .vimrc
 
-# Mark as resolved
+# Look for conflict markers:
+# <<<<<<< HEAD
+# Your local changes
+# =======
+# Remote changes
+# >>>>>>> origin/main
+
+# After resolving, mark as resolved
 git add .vimrc
 
-# Complete pull
-git rebase --continue
+# Complete the merge
+git commit
+
+# Apply the changes
+heimdal apply
 ```
 
-### Auto-Resolution
+**Keep Local Changes:**
 
-Configure default conflict strategy:
+```bash
+# During merge, choose local version
+git checkout --ours .vimrc
+git add .vimrc
+git commit
+```
+
+**Keep Remote Changes:**
+
+```bash
+# During merge, choose remote version
+git checkout --theirs .vimrc
+git add .vimrc
+git commit
+```
+
+### Conflict Strategy Configuration
+
+Configure default behavior in `heimdal.yaml`:
 
 ```yaml
 sync:
@@ -303,82 +366,8 @@ sync:
 
 Options:
 - `prompt` - Ask user (default)
-- `local` - Always keep local
-- `remote` - Always keep remote
-
-## Branch Management
-
-### View Branches
-
-```bash
-# Show current branch
-heimdal branch current
-
-# List all branches
-heimdal branch list
-
-# Show tracking information
-heimdal branch info
-```
-
-Output:
-```
-Current branch: main
-Tracking: origin/main
-Ahead: 2 commits
-Behind: 0 commits
-```
-
-### Create Branch
-
-```bash
-# Create and switch to new branch
-heimdal branch create feature-nvim-config
-
-# Create from specific branch
-heimdal branch create feature-nvim-config --from main
-```
-
-### Switch Branch
-
-```bash
-# Switch to existing branch
-heimdal branch switch main
-
-# Switch and apply
-heimdal branch switch work --apply
-```
-
-### Merge Branches
-
-```bash
-# Merge feature into current branch
-git merge feature-nvim-config
-
-# Or use rebase
-git rebase feature-nvim-config
-```
-
-### Example: Experiment Safely
-
-```bash
-# Create experiment branch
-heimdal branch create experiment-zsh
-
-# Make changes
-vim .zshrc
-heimdal commit -m "Try new zsh theme"
-heimdal apply
-
-# If good, merge to main
-heimdal branch switch main
-git merge experiment-zsh
-heimdal push
-
-# If bad, delete branch
-git branch -D experiment-zsh
-heimdal branch switch main
-```
+- `local` - Always keep local changes
+- `remote` - Always keep remote changes
 
 ## Auto-Sync
 
@@ -503,7 +492,7 @@ vim .vimrc
 heimdal commit -m "Update vim colorscheme"
 
 # Push at end of day
-heimdal push
+git push
 ```
 
 ### 2. Use Descriptive Commit Messages
@@ -538,17 +527,18 @@ heimdal commit -m "Fix zsh completion path"
 
 ```bash
 # Experiment with new config
-heimdal branch create experiment-starship
-vim .config/starship.toml
-heimdal commit -m "Try new prompt"
+git checkout -b experiment-theme
+vim .vimrc
+heimdal commit -m "Try new theme"
 heimdal apply
 
 # If good, merge
-heimdal branch switch main
-git merge experiment-starship
+git checkout main
+git merge experiment-theme
+git push
 
 # If bad, delete
-git branch -D experiment-starship
+git branch -D experiment-theme
 ```
 
 ### 5. Tag Stable Configurations
@@ -566,10 +556,13 @@ heimdal rollback v1.0
 
 ```bash
 # Always pull first
-heimdal pull
+git pull
 
 # Then push
-heimdal push
+git push
+
+# Or use sync
+heimdal sync -m "My changes"
 ```
 
 ### 7. Use Auto-Sync Wisely
@@ -586,49 +579,6 @@ sync:
   auto_apply: false  # Review before applying
 ```
 
-## Remote Management
-
-### List Remotes
-
-```bash
-# List remotes
-heimdal remote list
-
-# List with URLs
-heimdal remote list -v
-```
-
-Output:
-```
-origin    git@github.com:user/dotfiles.git (fetch)
-origin    git@github.com:user/dotfiles.git (push)
-upstream  git@github.com:upstream/dotfiles.git (fetch)
-```
-
-### Add Remote
-
-```bash
-# Add new remote
-heimdal remote add upstream git@github.com:upstream/dotfiles.git
-
-# Interactive setup
-heimdal remote setup
-```
-
-### Change Remote URL
-
-```bash
-# Update remote URL
-heimdal remote set-url origin git@gitlab.com:user/dotfiles.git
-```
-
-### Remove Remote
-
-```bash
-# Remove remote
-heimdal remote remove upstream
-```
-
 ## Troubleshooting
 
 ### Merge Conflicts
@@ -637,7 +587,7 @@ heimdal remote remove upstream
 
 **Solution:**
 ```bash
-# Open conflicted file
+# Edit conflicted file
 vim .vimrc
 
 # Resolve conflicts (remove markers)
@@ -648,8 +598,8 @@ vim .vimrc
 # Mark as resolved
 git add .vimrc
 
-# Continue operation
-git rebase --continue
+# Complete merge
+git commit
 ```
 
 ### Push Rejected
@@ -659,13 +609,13 @@ git rebase --continue
 **Solution:**
 ```bash
 # Pull first
-heimdal pull
+git pull
 
 # Then push
-heimdal push
+git push
 
 # Or force push (dangerous!)
-heimdal push --force
+git push --force
 ```
 
 ### Detached HEAD
@@ -688,54 +638,14 @@ git checkout main
 **Solution:**
 ```bash
 # Option 1: Rebase (cleaner history)
-heimdal pull --rebase
+git pull --rebase
 
 # Option 2: Merge (preserves both)
-heimdal pull
+git pull
 
 # Option 3: Reset to remote (lose local)
 git fetch origin
 git reset --hard origin/main
-```
-
-## Next Steps
-
-- **[Quick Start](Quick-Start)** - Get started with Heimdal
-- **[Dotfile Management](Dotfile-Management)** - Manage dotfiles
-- **[Profile System](Profile-System)** - Multiple configurations
-- **[Configuration](Configuration)** - Sync configuration reference
-
-## Related Commands
-
-```bash
-# Sync operations
-heimdal sync                     # Full sync (commit, pull, push)
-heimdal pull                     # Pull from remote
-heimdal push                     # Push to remote
-heimdal commit -m "message"      # Commit changes
-
-# Status and history
-heimdal status                   # Show status
-heimdal history                  # Show commit history
-
-# Branch management
-heimdal branch list              # List branches
-heimdal branch create <name>     # Create branch
-heimdal branch switch <name>     # Switch branch
-
-# Rollback
-heimdal rollback                 # Rollback to previous
-heimdal rollback <commit>        # Rollback to specific commit
-
-# Auto-sync
-heimdal auto-sync enable 1h      # Enable auto-sync
-heimdal auto-sync status         # Check status
-heimdal auto-sync disable        # Disable
-
-# Remote management
-heimdal remote list              # List remotes
-heimdal remote add <name> <url>  # Add remote
-heimdal remote setup             # Interactive setup
 ```
 
 ## Examples
@@ -743,9 +653,8 @@ heimdal remote setup             # Interactive setup
 ### Example 1: Daily Workflow
 
 ```bash
-# Morning: Pull latest changes
-heimdal pull
-heimdal apply
+# Morning: Pull and apply latest changes
+heimdal sync
 
 # During day: Make changes
 vim .vimrc
@@ -753,7 +662,7 @@ vim .zshrc
 
 # Evening: Commit and push
 heimdal commit -m "Update vim and zsh configs"
-heimdal push
+git push
 ```
 
 ### Example 2: New Machine Setup
@@ -787,3 +696,50 @@ heimdal sync -m "Update vimrc colorscheme"
 # Or manually
 heimdal sync
 ```
+
+### Example 4: Experiment with Branches
+
+```bash
+# Create experiment branch
+git checkout -b try-new-shell
+
+# Make changes
+vim .zshrc
+heimdal commit -m "Switch to zsh with oh-my-zsh"
+heimdal apply
+
+# Test for a few days...
+
+# If good, merge and push
+git checkout main
+git merge try-new-shell
+git push
+
+# Clean up
+git branch -d try-new-shell
+```
+
+## Related Commands
+
+```bash
+# Heimdal-specific commands
+heimdal sync                     # Pull + apply in one command
+heimdal commit -m "message"      # Commit with auto-stage
+heimdal status                   # Show dotfiles status
+heimdal history                  # Show commit history
+heimdal rollback                 # Rollback to previous
+heimdal auto-sync enable 1h      # Enable auto-sync
+
+# Use native Git for these
+git push                         # Push to remote
+git pull                         # Pull from remote
+git branch                       # List/manage branches
+git remote -v                    # List remotes
+```
+
+## Next Steps
+
+- **[Quick Start](Quick-Start)** - Get started with Heimdal
+- **[Dotfile Management](Dotfile-Management)** - Manage dotfiles
+- **[Profile System](Profile-System)** - Multiple configurations
+- **[Configuration](Configuration)** - Sync configuration reference

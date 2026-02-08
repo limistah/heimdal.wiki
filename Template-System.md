@@ -496,7 +496,7 @@ See [Secret Management](Secret-Management) for details.
 
 **Dotfiles structure:**
 ```
-~/dotfiles/
+~/.dotfiles/
 ├── .gitconfig.tmpl     ✅ Commit this
 ├── .gitconfig          ❌ Don't commit (generated)
 ├── .ssh/config.tmpl    ✅ Commit this
@@ -748,7 +748,7 @@ heimdal apply --dry-run              # Preview changes
 
 **Directory structure:**
 ```
-~/dotfiles/
+~/.dotfiles/
 ├── heimdal.yaml
 ├── .gitconfig.tmpl
 ├── .ssh/config.tmpl

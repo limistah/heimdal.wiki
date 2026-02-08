@@ -34,7 +34,7 @@ Heimdal uses Git to version control and synchronize your dotfiles across machine
 │  Machine A                   Machine B                  │
 │  ┌─────────────┐            ┌─────────────┐            │
 │  │  Dotfiles   │            │  Dotfiles   │            │
-│  │  ~/dotfiles │            │  ~/dotfiles │            │
+│  │  ~/.dotfiles │            │  ~/.dotfiles │            │
 │  └──────┬──────┘            └──────┬──────┘            │
 │         │                           │                   │
 │         │ git push                  │ git pull          │
@@ -48,7 +48,7 @@ Heimdal uses Git to version control and synchronize your dotfiles across machine
 │         │                           │                   │
 │  ┌──────┴──────┐            ┌──────┴──────┐            │
 │  │  Dotfiles   │            │  Dotfiles   │            │
-│  │  ~/dotfiles │            │  ~/dotfiles │            │
+│  │  ~/.dotfiles │            │  ~/.dotfiles │            │
 │  └─────────────┘            └─────────────┘            │
 │  Machine C                   Machine D                  │
 │                                                          │
@@ -69,7 +69,7 @@ Heimdal uses Git to version control and synchronize your dotfiles across machine
 **1. Create Git repository:**
 
 ```bash
-cd ~/dotfiles
+cd ~/.dotfiles
 git init
 git add .
 git commit -m "Initial dotfiles commit"
@@ -106,10 +106,10 @@ On a new machine, clone your dotfiles:
 
 ```bash
 # Clone repository
-git clone git@github.com:yourusername/dotfiles.git ~/dotfiles
+git clone git@github.com:yourusername/dotfiles.git ~/.dotfiles
 
 # Run Heimdal wizard
-cd ~/dotfiles
+cd ~/.dotfiles
 heimdal wizard
 
 # Or apply directly
@@ -130,7 +130,7 @@ heimdal status
 
 Output:
 ```
-Repository: ~/dotfiles
+Repository: ~/.dotfiles
 Branch: main
 Status: Clean / Modified files: 3
 
@@ -669,10 +669,10 @@ git push
 
 ```bash
 # Clone dotfiles
-git clone git@github.com:user/dotfiles.git ~/dotfiles
+git clone git@github.com:user/dotfiles.git ~/.dotfiles
 
 # Apply configuration
-cd ~/dotfiles
+cd ~/.dotfiles
 heimdal apply
 
 # Set secrets (per-machine)

@@ -574,7 +574,7 @@ profiles:
 Organize dotfiles by profile:
 
 ```
-~/dotfiles/
+~/.dotfiles/
 ├── base/              # Shared dotfiles
 │   ├── .bashrc
 │   └── .vimrc

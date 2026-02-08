@@ -69,7 +69,7 @@ heimdal init --profile work-laptop --repo git@github.com:user/dotfiles.git
 heimdal init \
   --profile personal-desktop \
   --repo git@github.com:johndoe/dotfiles.git \
-  --path ~/dotfiles
+  --path ~/.dotfiles
 ```
 
 ### `heimdal import`
@@ -77,7 +77,7 @@ heimdal init \
 Import configuration from existing dotfile managers.
 
 ```bash
-heimdal import --from stow --path ~/dotfiles
+heimdal import --from stow --path ~/.dotfiles
 ```
 
 **Supported tools:**
@@ -96,10 +96,10 @@ heimdal import --from stow --path ~/dotfiles
 **Example:**
 ```bash
 # Auto-detect existing tool
-heimdal import --from auto --path ~/dotfiles
+heimdal import --from auto --path ~/.dotfiles
 
 # Import from specific tool
-heimdal import --from stow --path ~/dotfiles --output ~/heimdal.yaml
+heimdal import --from stow --path ~/.dotfiles --output ~/heimdal.yaml
 ```
 
 ## Configuration Management
@@ -147,7 +147,7 @@ heimdal validate [--config PATH]
 heimdal validate
 
 # Validate specific file
-heimdal validate --config ~/dotfiles/heimdal.yaml
+heimdal validate --config ~/.dotfiles/heimdal.yaml
 ```
 
 **Checks:**

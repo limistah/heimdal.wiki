@@ -34,7 +34,7 @@ Heimdal uses symbolic links (symlinks) to connect files in your dotfiles reposit
 │              Dotfiles Repository Structure               │
 ├─────────────────────────────────────────────────────────┤
 │                                                          │
-│  ~/dotfiles/                                             │
+│  ~/.dotfiles/                                             │
 │  ├── .bashrc           ──┐                              │
 │  ├── .zshrc            ──┼──> Heimdal creates symlinks  │
 │  ├── .vimrc            ──┘                              │
@@ -52,12 +52,12 @@ Heimdal uses symbolic links (symlinks) to connect files in your dotfiles reposit
 ├─────────────────────────────────────────────────────────┤
 │                                                          │
 │  ~/                                                      │
-│  ├── .bashrc      ──> ~/dotfiles/.bashrc                │
-│  ├── .zshrc       ──> ~/dotfiles/.zshrc                 │
-│  ├── .vimrc       ──> ~/dotfiles/.vimrc                 │
+│  ├── .bashrc      ──> ~/.dotfiles/.bashrc                │
+│  ├── .zshrc       ──> ~/.dotfiles/.zshrc                 │
+│  ├── .vimrc       ──> ~/.dotfiles/.vimrc                 │
 │  └── .config/                                            │
-│      ├── nvim/    ──> ~/dotfiles/.config/nvim/          │
-│      └── tmux/    ──> ~/dotfiles/.config/tmux/          │
+│      ├── nvim/    ──> ~/.dotfiles/.config/nvim/          │
+│      └── tmux/    ──> ~/.dotfiles/.config/tmux/          │
 │                                                          │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -73,7 +73,7 @@ Heimdal uses symbolic links (symlinks) to connect files in your dotfiles reposit
 ### Recommended Layout
 
 ```
-~/dotfiles/                    # Your dotfiles repository
+~/.dotfiles/                    # Your dotfiles repository
 ├── heimdal.yaml              # Heimdal configuration
 ├── .stowrc                   # Stow configuration (optional)
 ├── README.md                 # Documentation
@@ -242,16 +242,16 @@ profiles:
 Source paths are relative to your dotfiles directory:
 
 ```yaml
-# If dotfiles are in ~/dotfiles/
+# If dotfiles are in ~/.dotfiles/
 profiles:
   default:
     dotfiles:
       files:
-        # ~/dotfiles/.vimrc -> ~/.vimrc
+        # ~/.dotfiles/.vimrc -> ~/.vimrc
         - source: ".vimrc"
           target: "~/.vimrc"
         
-        # ~/dotfiles/config/tmux.conf -> ~/.config/tmux/tmux.conf
+        # ~/.dotfiles/config/tmux.conf -> ~/.config/tmux/tmux.conf
         - source: "config/tmux.conf"
           target: "~/.config/tmux/tmux.conf"
 ```
@@ -275,7 +275,7 @@ When a conflict is detected, Heimdal prompts:
 ⚠  Conflict detected: ~/.bashrc
 
   Existing file: ~/.bashrc (1.2 KB)
-  New symlink to: ~/dotfiles/.bashrc
+  New symlink to: ~/.dotfiles/.bashrc
 
   1. Backup existing file and create symlink
   2. Overwrite existing file
@@ -308,7 +308,7 @@ heimdal apply --dry-run
 
 Output:
 ```
-[DRY RUN] Would create symlink: ~/.bashrc -> ~/dotfiles/.bashrc
+[DRY RUN] Would create symlink: ~/.bashrc -> ~/.dotfiles/.bashrc
 [DRY RUN] Would backup: ~/.zshrc -> ~/.heimdal/backups/.zshrc.backup
 [DRY RUN] Would skip: ~/.vimrc (user chose skip)
 ```
@@ -424,7 +424,7 @@ rm -rf ~/.heimdal/backups/
 Always track your dotfiles with Git:
 
 ```bash
-cd ~/dotfiles
+cd ~/.dotfiles
 git init
 git add .
 git commit -m "Initial dotfiles"
@@ -479,7 +479,7 @@ heimdal apply --dry-run
 Group related configs:
 
 ```
-~/dotfiles/
+~/.dotfiles/
 ├── shell/           # Shell configs
 │   ├── .bashrc
 │   └── .zshrc
@@ -584,7 +584,7 @@ heimdal apply
 **Solution:**
 ```bash
 # Create .stowrc in dotfiles directory
-cd ~/dotfiles
+cd ~/.dotfiles
 cat > .stowrc << 'EOF'
 --target=$HOME
 --dotfiles
@@ -630,7 +630,7 @@ heimdal sync
 
 **Directory structure:**
 ```
-~/dotfiles/
+~/.dotfiles/
 ├── heimdal.yaml
 ├── .stowrc
 ├── .bashrc

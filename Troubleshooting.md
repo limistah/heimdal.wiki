@@ -315,7 +315,7 @@ heimdal apply
 
 **Create .stowrc:**
 ```bash
-cd ~/dotfiles
+cd ~/.dotfiles
 cat > .stowrc << 'EOF'
 --target=$HOME
 --dotfiles
@@ -651,14 +651,14 @@ If you can't resolve the issue:
 ```bash
 # Backup first!
 cp -r ~/.config/heimdal ~/.config/heimdal.backup
-cp -r ~/dotfiles ~/dotfiles.backup
+cp -r ~/.dotfiles ~/.dotfiles.backup
 
 # Remove state
 rm -rf ~/.config/heimdal
 rm -rf ~/.local/share/heimdal
 
 # Re-initialize
-cd ~/dotfiles
+cd ~/.dotfiles
 heimdal wizard
 ```
 

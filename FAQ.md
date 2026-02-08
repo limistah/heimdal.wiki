@@ -106,13 +106,13 @@ heimdal wizard
 
 **Option 2: Import from existing tool**
 ```bash
-heimdal import --from stow --path ~/dotfiles
+heimdal import --from stow --path ~/.dotfiles
 ```
 
 **Option 3: Clone existing dotfiles**
 ```bash
-git clone git@github.com:you/dotfiles.git ~/dotfiles
-cd ~/dotfiles
+git clone git@github.com:you/dotfiles.git ~/.dotfiles
+cd ~/.dotfiles
 heimdal apply
 ```
 
@@ -133,7 +133,7 @@ heimdal wizard --dry-run
 ### Where does Heimdal store its configuration?
 
 **Configuration file:**
-- `~/dotfiles/heimdal.yaml` (or wherever your dotfiles are)
+- `~/.dotfiles/heimdal.yaml` (or wherever your dotfiles are)
 
 **State and cache:**
 - `~/.config/heimdal/` - User configuration
@@ -176,7 +176,7 @@ profiles:
 
 In your dotfiles repository root:
 ```
-~/dotfiles/
+~/.dotfiles/
 ├── heimdal.yaml  ← Here
 ├── .bashrc
 ├── .vimrc
@@ -294,10 +294,10 @@ heimdal packages upgrade neovim
 Heimdal creates symbolic links (symlinks) from your dotfiles repository to their expected locations:
 
 ```
-~/dotfiles/.vimrc  →  ~/.vimrc (symlink)
+~/.dotfiles/.vimrc  →  ~/.vimrc (symlink)
 ```
 
-Changes to `~/dotfiles/.vimrc` are immediately reflected in `~/.vimrc`.
+Changes to `~/.dotfiles/.vimrc` are immediately reflected in `~/.vimrc`.
 
 ### What is `.stowrc`?
 

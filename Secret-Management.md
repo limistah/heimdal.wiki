@@ -549,7 +549,7 @@ set -o history
 heimdal template validate
 
 # Ensure no plaintext secrets in templates
-grep -r "ghp_\|sk-\|xoxb-" ~/dotfiles/*.tmpl
+grep -r "ghp_\|sk-\|xoxb-" ~/.dotfiles/*.tmpl
 # Should return nothing
 ```
 

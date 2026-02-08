@@ -119,7 +119,7 @@ profiles:
   work-mac:
     dotfiles:
       targets:
-        - path: ~/dotfiles/common
+        - path: ~/.dotfiles/common
           stow: true
     packages:
       - docker
@@ -168,12 +168,12 @@ Heimdal can automatically import from:
 First, preview what will be imported without making changes:
 
 ```bash
-heimdal import --path ~/dotfiles --preview
+heimdal import --path ~/.dotfiles --preview
 ```
 
 **Example output:**
 ```
-Analyzing ~/dotfiles...
+Analyzing ~/.dotfiles...
 Detected: GNU Stow
 
 Preview of changes:
@@ -207,8 +207,8 @@ Select "Import existing dotfiles":
   > Import existing dotfiles
     Clone existing Heimdal repository
 
-? Where are your dotfiles? (~/dotfiles)
-> ~/dotfiles
+? Where are your dotfiles? (~/.dotfiles)
+> ~/.dotfiles
 
 Analyzing directory structure...
 ✓ Detected GNU Stow setup
@@ -447,7 +447,7 @@ ls -la ~/.dotfiles
 
 **Manually specify:**
 ```bash
-heimdal import --path ~/dotfiles --format stow
+heimdal import --path ~/.dotfiles --format stow
 ```
 
 **Supported formats:**

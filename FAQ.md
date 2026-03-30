@@ -135,9 +135,8 @@ heimdal wizard --dry-run
 **Configuration file:**
 - `~/.dotfiles/heimdal.yaml` (or wherever your dotfiles are)
 
-**State and cache:**
-- `~/.config/heimdal/` - User configuration
-- `~/.local/share/heimdal/` - State and cache
+**State:**
+- `~/.heimdal/state.json` - Heimdal state file (decoupled from dotfiles location)
 - OS Keychain - Secrets (macOS Keychain, Linux Secret Service, Windows Credential Manager)
 
 ### Do I need to know Rust to use Heimdal?
@@ -149,7 +148,7 @@ No! Heimdal is written in Rust, but you don't need to know Rust to use it. The c
 ### What is `heimdal.yaml`?
 
 `heimdal.yaml` is your main configuration file. It defines:
-- Package sources (what to install)
+- Packages (per package manager, under each profile)
 - Profiles (different machine setups)
 - Dotfile mappings (what to symlink)
 - Hooks (commands to run)
@@ -158,18 +157,17 @@ No! Heimdal is written in Rust, but you don't need to know Rust to use it. The c
 Example:
 ```yaml
 heimdal:
-  version: "1.0"
+  version: "1"
   repo: "git@github.com:user/dotfiles.git"
-
-sources:
-  packages:
-    - git
-    - vim
 
 profiles:
   default:
-    sources:
-      - packages
+    packages:
+      homebrew: [git, vim]
+      apt: [git, vim]
+    dotfiles:
+      - .vimrc
+      - .zshrc
 ```
 
 ### Where should I put `heimdal.yaml`?
@@ -219,47 +217,30 @@ This checks for:
 
 ### How does Heimdal know which package manager to use?
 
-Heimdal auto-detects your OS and uses the appropriate package manager:
+Heimdal auto-detects your OS and installs only from the package manager(s) native to the current platform. Each manager has its own list in the config — there is no cross-platform name mapping:
 
 ```yaml
-sources:
-  packages:
-    - neovim  # Installs via Homebrew on macOS, APT on Ubuntu, etc.
+profiles:
+  default:
+    packages:
+      homebrew: [neovim]   # macOS only
+      apt: [neovim]        # Debian/Ubuntu only
+      dnf: [neovim]        # Fedora only
 ```
 
-You can also be explicit:
-
-```yaml
-sources:
-  homebrew:
-    packages:
-      - neovim  # Only on macOS
-  
-  apt:
-    packages:
-      - neovim  # Only on Debian/Ubuntu
-```
+When running on macOS, Heimdal uses `homebrew`. When running on Ubuntu, it uses `apt`. Keys for other platforms are ignored.
 
 ### Can I install packages from multiple managers?
 
-Yes! Heimdal handles all package managers:
+Yes! Specify packages for each manager you need:
 
 ```yaml
-sources:
-  homebrew:
+profiles:
+  default:
     packages:
-      - neovim
-    casks:
-      - iterm2
-  
-  mas:
-    packages:
-      - id: 497799835
-        name: "Xcode"
-  
-  apt:
-    packages:
-      - build-essential
+      homebrew: [neovim, fzf]
+      homebrew_casks: [iterm2]
+      apt: [neovim, fzf, build-essential]
 ```
 
 ### How do I see what packages would be installed?
@@ -384,13 +365,11 @@ See [Git Sync](Git-Sync) for details.
 ### What is `heimdal sync`?
 
 `heimdal sync` does:
-1. Commits local changes
-2. Pulls from remote
-3. Resolves conflicts
-4. Pushes to remote
-5. Applies configuration
+1. Pulls from remote repository
+2. Resolves conflicts (if any)
+3. Applies configuration to system
 
-It's a one-command sync across all your machines.
+To push local changes to the remote, use `heimdal commit` followed by `git push`.
 
 ### How often should I sync?
 
@@ -431,14 +410,12 @@ Profiles let you have different configurations for different machines:
 ```yaml
 profiles:
   work-laptop:
-    sources:
-      - name: homebrew
-        packages: [kubectl, aws-cli, docker]
-  
+    packages:
+      homebrew: [kubectl, aws-cli, docker]
+
   personal-desktop:
-    sources:
-      - name: homebrew
-        casks: [spotify, discord, steam]
+    packages:
+      homebrew_casks: [spotify, discord, steam]
 ```
 
 One dotfiles repository, multiple configurations.
@@ -454,19 +431,19 @@ heimdal profile switch work-laptop
 
 ### Can profiles inherit from each other?
 
-Yes! Use `extends`:
+Yes! Use `extends`. When a child extends a parent, `packages`, `dotfiles`, `templates`, and `ignore` are merged (unioned). `hooks` are replaced by the child:
 
 ```yaml
 profiles:
-  base:
-    sources:
-      - packages
-  
+  default:
+    packages:
+      homebrew: [git, vim]
+      apt: [git, vim]
+
   work:
-    extends: base  # Inherits from base
-    sources:
-      - name: homebrew
-        packages: [kubectl]
+    extends: default  # Inherits from default and adds work packages
+    packages:
+      homebrew: [kubectl]
 ```
 
 See [Profile System](Profile-System) for details.
@@ -610,22 +587,22 @@ This is by design - secrets should never leave your machine.
 
 1. **Report bugs:** https://github.com/limistah/heimdal/issues
 2. **Suggest features:** https://github.com/limistah/heimdal/discussions
-3. **Add packages:** https://github.com/limistah/heimdal-packages
-4. **Improve docs:** Edit wiki pages
-5. **Submit code:** Open pull requests
+3. **Improve docs:** Edit wiki pages
+4. **Submit code:** Open pull requests
 
 See [Contributing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/CONTRIBUTING.md)
 
-### How do I add a package to the database?
+### How do I add packages?
 
-Packages are maintained separately at:
-**https://github.com/limistah/heimdal-packages**
+Packages are defined directly in your `heimdal.yaml` under each profile's `packages:` section. There is no separate package database. Simply add the package name to the appropriate manager's list:
 
-To add a package:
-1. Fork the repository
-2. Add YAML definition in `packages/`
-3. Run validation: `cargo run --bin validate`
-4. Submit pull request
+```yaml
+profiles:
+  default:
+    packages:
+      homebrew: [git, vim, your-new-package]
+      apt: [git, vim, your-new-package]
+```
 
 ### Can I request a feature?
 

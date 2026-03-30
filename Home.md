@@ -23,57 +23,13 @@ Heimdal is a cross-platform tool that helps you:
 - **Store secrets securely** using OS-native keychains
 - **Import from existing tools** like GNU Stow, dotbot, chezmoi, yadm, homesick
 
-## Architecture Overview
-
-Heimdal consists of two repositories working together:
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Heimdal Ecosystem                    │
-├─────────────────────────────────────────────────────────┤
-│                                                         │
-│  ┌────────────────────┐      ┌────────────────────┐   │
-│  │  heimdal (CLI)     │      │ heimdal-packages   │   │
-│  │  Main repository   │◄────►│ Package database   │   │
-│  │                    │      │                    │   │
-│  │ - CLI commands     │      │ - 60+ packages     │   │
-│  │ - Core logic       │      │ - YAML definitions │   │
-│  │ - Features         │      │ - Binary format    │   │
-│  └────────────────────┘      └────────────────────┘   │
-│           │                            │               │
-│           │                            │               │
-│           ▼                            ▼               │
-│  ┌─────────────────────────────────────────────────┐  │
-│  │         Package Managers & Services             │  │
-│  ├─────────────────────────────────────────────────┤  │
-│  │  Brew  │  APT  │  DNF  │  Pacman  │  MAS  │ Git │  │
-│  └─────────────────────────────────────────────────┘  │
-│                                                         │
-└─────────────────────────────────────────────────────────┘
-```
-
-### Two-Repository Design
-
-**[heimdal](https://github.com/limistah/heimdal)** - Main CLI Tool
-- Bug fixes and features
-- Core functionality
-- Command implementations
-- [Contribute to CLI →](https://github.com/limistah/heimdal/blob/main/docs/dev/CONTRIBUTING.md)
-
-**[heimdal-packages](https://github.com/limistah/heimdal-packages)** - Package Database
-- Package metadata (60+ packages)
-- Package groups (15+ curated groups)
-- Cross-platform mappings
-- [Contribute packages →](https://github.com/limistah/heimdal-packages/blob/main/CONTRIBUTING.md)
-
 ## Key Features
 
 ### 📦 Universal Package Management
-- Single configuration for all package managers
-- Smart package search with fuzzy matching
-- Cross-platform package name resolution
-- 60+ curated packages with metadata
-- 15+ package groups for common workflows
+- Packages defined in `heimdal.yaml` under each profile's `packages:` section
+- `packages add/remove/list` modify the config file directly
+- `packages search` delegates to the native package manager
+- `packages suggest` scans project files and recommends packages
 
 [Learn more →](Package-Management)
 
@@ -125,17 +81,18 @@ Choose your platform:
 
 **macOS (Homebrew)**
 ```bash
+brew tap limistah/tap
 brew install limistah/tap/heimdal
-```
-
-**Linux (APT)**
-```bash
-curl -fsSL https://raw.githubusercontent.com/limistah/heimdal/main/scripts/install-deb.sh | bash
 ```
 
 **Any Platform (Cargo)**
 ```bash
 cargo install heimdal
+```
+
+**Direct install script**
+```bash
+curl -fsSL https://raw.githubusercontent.com/limistah/heimdal/main/install.sh | bash
 ```
 
 [See all installation methods →](Installation)
@@ -178,14 +135,12 @@ That's it! Your dotfiles are now managed by Heimdal.
 
 ### For Contributors
 - [CLI Development](https://github.com/limistah/heimdal/wiki/CLI-Development) - Contribute to the CLI
-- [Package Contributions](https://github.com/limistah/heimdal-packages/blob/main/CONTRIBUTING.md) - Add packages
 - [Testing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/TESTING.md) - Write tests
 - [Contributing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/CONTRIBUTING.md) - Contribution guidelines
 
 ### Technical Documentation
 - [Architecture Overview](https://github.com/limistah/heimdal/blob/main/docs/ARCHITECTURE.md) - System design
 - [State Management](https://github.com/limistah/heimdal/blob/main/docs/STATE_MANAGEMENT.md) - State system
-- [Package Database](https://github.com/limistah/heimdal/blob/main/docs/PACKAGE_DATABASE.md) - Database design
 - [Module Guide](https://github.com/limistah/heimdal/blob/main/docs/MODULE_GUIDE.md) - Codebase structure
 
 ## Community & Support
@@ -193,19 +148,17 @@ That's it! Your dotfiles are now managed by Heimdal.
 - 🐛 [Report bugs](https://github.com/limistah/heimdal/issues)
 - 💡 [Request features](https://github.com/limistah/heimdal/discussions)
 - 💬 [Ask questions](https://github.com/limistah/heimdal/discussions)
-- 📦 [Request packages](https://github.com/limistah/heimdal-packages/issues)
 
 ## Quick Examples
 
-### Install a Package
+### Add a Package
 ```bash
-heimdal packages search neovim
-heimdal packages install neovim
+heimdal packages add neovim --manager homebrew
 ```
 
-### Install a Package Group
+### Suggest Packages for a Project
 ```bash
-heimdal packages group install web-dev
+heimdal packages suggest
 ```
 
 ### Switch Profiles
@@ -226,11 +179,12 @@ heimdal secret set API_KEY "your-secret-value"
 
 ## What's New
 
-### v1.4.0 - Smart Package Management
-- Fuzzy search with typo tolerance
-- 15 curated package groups
-- Outdated package detection
-- Installation status across all managers
+### v3 - Simplified Package Management
+- Packages live only in `heimdal.yaml` — no external package database
+- `packages search` now shells out to the native package manager
+- `packages suggest` scans project files (Cargo.toml, package.json, Gemfile, etc.)
+- State file at `~/.heimdal/state.json`
+- All 16 subcommands: init, apply, status, sync, diff, commit, profile, packages, template, secret, import, wizard, validate, rollback, state, auto-sync
 
 [See full changelog →](https://github.com/limistah/heimdal/blob/main/CHANGELOG.md)
 

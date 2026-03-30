@@ -18,19 +18,21 @@ Complete reference of all Heimdal CLI commands.
 
 Heimdal commands are organized into logical categories:
 
+Heimdal provides 16 subcommands:
+
 | Category | Commands | Purpose |
 |----------|----------|---------|
 | **Setup** | `wizard`, `init`, `import` | Initial setup and migration |
-| **Configuration** | `apply`, `validate`, `config` | Manage configuration |
-| **Packages** | `packages` | Install and manage packages |
-| **Git Sync** | `sync`, `commit`, `status`, `diff`, `history` | Version control |
-| **Profiles** | `profile`, `profiles` | Switch between configs |
+| **Configuration** | `apply`, `validate` | Manage configuration |
+| **Packages** | `packages` | Manage packages via heimdal.yaml |
+| **Git Sync** | `sync`, `commit`, `status`, `diff` | Version control |
+| **Profiles** | `profile` | Switch between configs |
 | **Templates** | `template` | Render config templates |
 | **Secrets** | `secret` | Manage sensitive data |
 | **State** | `state`, `rollback` | Track changes and state management |
 | **Automation** | `auto-sync` | Background sync |
 
-> **v2.0.0 Note:** Heimdal no longer provides `push`, `pull`, `branch`, or `remote` commands. Use native Git commands for these operations. Heimdal focuses on `commit` (auto-messages), `sync` (pull+apply), and `status` (dotfiles-aware).
+> **Note:** Heimdal does not provide `push`, `pull`, `branch`, or `remote` commands. Use native Git commands for these operations. Heimdal focuses on `commit` (auto-messages), `sync` (pull+apply), and `status` (dotfiles-aware).
 
 ## Getting Started
 
@@ -157,31 +159,6 @@ heimdal validate --config ~/.dotfiles/heimdal.yaml
 - Package sources defined
 - Hook syntax correct
 
-### `heimdal config`
-
-Get or set configuration values.
-
-```bash
-heimdal config <ACTION> [OPTIONS]
-```
-
-**Actions:**
-- `get <key>` - Get configuration value
-- `set <key> <value>` - Set configuration value
-- `show` - Show all configuration
-
-**Examples:**
-```bash
-# Get current profile
-heimdal config get profile
-
-# Set default profile
-heimdal config set profile work-laptop
-
-# Show all config
-heimdal config show
-```
-
 ## Package Management
 
 ### `heimdal packages`
@@ -196,35 +173,30 @@ heimdal packages <ACTION> [OPTIONS]
 
 | Action | Description | Example |
 |--------|-------------|---------|
-| `add <name>` | Add package | `heimdal packages add neovim` |
-| `remove <name>` | Remove package | `heimdal packages remove vim` |
-| `search <query>` | Search packages | `heimdal packages search editor` |
-| `info <name>` | Show package info | `heimdal packages info docker` |
-| `list` | List packages | `heimdal packages list` |
-| `suggest` | Suggest packages | `heimdal packages suggest` |
-| `list-groups` | List package groups | `heimdal packages list-groups` |
-| `show-group <id>` | Show group info | `heimdal packages show-group web-dev` |
-| `add-group <id>` | Install group | `heimdal packages add-group rust-dev` |
-| `outdated` | Show outdated | `heimdal packages outdated` |
-| `upgrade` | Upgrade packages | `heimdal packages upgrade` |
-| `update` | Update database | `heimdal packages update` |
+| `add <name>` | Add to config (and install) | `heimdal packages add neovim --manager homebrew` |
+| `remove <name>` | Remove from config | `heimdal packages remove vim --no-uninstall` |
+| `search <query>` | Search via native package manager | `heimdal packages search neovim` |
+| `info <name>` | Direct to native package manager | `heimdal packages info docker` |
+| `list` | List packages from heimdal.yaml | `heimdal packages list` |
+| `suggest` | Scan project files and suggest packages | `heimdal packages suggest` |
+| `groups` | Inform about managing groups in heimdal.yaml | `heimdal packages groups` |
 
 **Examples:**
 ```bash
-# Add package
-heimdal packages add neovim
+# Add package to config and install
+heimdal packages add neovim --manager homebrew
 
-# Search packages
-heimdal packages search "text editor"
+# Add without installing immediately
+heimdal packages add neovim --manager homebrew --no-install
 
-# Install package group
-heimdal packages add-group web-dev
+# Search using native package manager
+heimdal packages search neovim
 
-# Show outdated packages
-heimdal packages outdated
+# List packages in current profile's config
+heimdal packages list
 
-# Upgrade all packages
-heimdal packages upgrade --all
+# Suggest packages based on project files
+heimdal packages suggest --dir ~/my-project
 ```
 
 **See:** [Heimdal Packages](Heimdal-Packages) guide
@@ -338,22 +310,6 @@ heimdal commit -m "Update vimrc" .vimrc
 
 **For Git operations:** Use native Git commands for advanced operations like `git push`, `git pull`, `git branch`, and `git remote`.
 
-### `heimdal profiles`
-
-List available profiles.
-
-```bash
-heimdal profiles
-```
-
-**Output:**
-```
-Available profiles:
-  * work-laptop (active)
-    personal-desktop
-    server
-```
-
 ### `heimdal profile`
 
 Manage profiles.
@@ -449,7 +405,7 @@ heimdal secret remove github_token
 
 ### `heimdal state`
 
-Manage system state.
+View the current Heimdal state. The state file is stored at `~/.heimdal/state.json`.
 
 ```bash
 heimdal state <ACTION>
@@ -457,21 +413,11 @@ heimdal state <ACTION>
 
 **Actions:**
 - `show` - Show current state
-- `lock` - Lock state file
-- `unlock` - Unlock state file
-- `check-drift` - Detect configuration drift
-- `resolve-conflicts` - Resolve state conflicts
 
-**Examples:**
+**Example:**
 ```bash
 # Show state
 heimdal state show
-
-# Check for drift
-heimdal state check-drift
-
-# Resolve conflicts
-heimdal state resolve-conflicts
 ```
 
 ### `heimdal rollback`
@@ -495,26 +441,6 @@ heimdal rollback abc123
 
 # Rollback to tag
 heimdal rollback v1.0.0
-```
-
-### `heimdal history`
-
-Show configuration change history.
-
-```bash
-heimdal history [OPTIONS]
-```
-
-**Options:**
-- `--limit, -l` - Number of entries (default: 10)
-
-**Examples:**
-```bash
-# Show last 10 commits
-heimdal history
-
-# Show last 20 commits
-heimdal history --limit 20
 ```
 
 ## Automation
@@ -577,14 +503,20 @@ heimdal --version
 # First-time setup
 heimdal wizard
 
+# Initialize on new machine
+heimdal init --repo git@github.com:user/dotfiles.git --profile default
+
 # Apply configuration
 heimdal apply
+
+# Validate configuration
+heimdal validate
 
 # Sync across machines
 heimdal sync
 
 # Add package
-heimdal packages add neovim
+heimdal packages add neovim --manager homebrew
 
 # Switch profile
 heimdal profile switch work
@@ -625,8 +557,8 @@ heimdal diff
 # Force reapply
 heimdal apply --force
 
-# Resolve conflicts
-heimdal state resolve-conflicts
+# View current state
+heimdal state show
 ```
 
 ## Exit Codes

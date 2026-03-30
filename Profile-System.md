@@ -79,21 +79,17 @@ Simplest configuration with one profile:
 
 ```yaml
 heimdal:
-  version: "1.0"
+  version: "1"
   repo: "git@github.com:user/dotfiles.git"
-
-sources:
-  packages:
-    - git
-    - vim
-    - tmux
 
 profiles:
   default:
-    sources:
-      - packages
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
 ```
 
 Apply this profile:
@@ -107,45 +103,33 @@ Define multiple profiles for different machines:
 
 ```yaml
 heimdal:
-  version: "1.0"
+  version: "1"
   repo: "git@github.com:user/dotfiles.git"
-
-sources:
-  packages:
-    - git
-    - vim
-    - tmux
 
 profiles:
   # Work laptop
   work-laptop:
-    sources:
-      - packages
-      - name: homebrew
-        packages:
-          - kubectl
-          - aws-cli
-          - docker
+    packages:
+      homebrew: [git, vim, tmux, kubectl, aws-cli, docker]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
 
   # Personal desktop
   personal-desktop:
-    sources:
-      - packages
-      - name: apt
-        packages:
-          - steam
-          - gimp
+    packages:
+      apt: [git, vim, tmux, steam, gimp]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .bashrc
 
   # Minimal server
   server:
-    sources:
-      - packages
+    packages:
+      apt: [git, vim, tmux, htop]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .bashrc
 ```
 
 Apply specific profile:
@@ -157,6 +141,10 @@ heimdal apply --profile work-laptop
 
 Profiles can extend other profiles to share common configuration.
 
+When a child profile extends a parent:
+- `dotfiles`, `packages`, `templates`, and `ignore` are **unioned** (merged)
+- `hooks` are **replaced** by the child profile
+
 ### Base Profile Pattern
 
 Create a base profile with shared configuration:
@@ -164,41 +152,37 @@ Create a base profile with shared configuration:
 ```yaml
 profiles:
   # Base profile (shared config)
-  base:
-    sources:
-      - packages
+  default:
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
-      ignore:
-        - "*.swp"
-        - "*.tmp"
+      - .vimrc
+      - .zshrc
+    ignore:
+      - "*.swp"
+      - "*.tmp"
 
-  # Work laptop extends base
+  # Work laptop extends default
   work-laptop:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - kubectl
-          - aws-cli
+    extends: default
+    packages:
+      homebrew: [kubectl, aws-cli]
     hooks:
       post_apply:
-        - command: "echo 'Work laptop configured!'"
+        - "echo 'Work laptop configured!'"
 
-  # Personal desktop extends base
+  # Personal desktop extends default
   personal-desktop:
-    extends: base
-    sources:
-      - name: homebrew
-        casks:
-          - spotify
-          - discord
+    extends: default
+    packages:
+      homebrew_casks: [spotify, discord]
 ```
 
-**Inheritance is additive:**
-- Child profiles **inherit** all config from parent
-- Child profiles **add** their own config
-- Child profiles **cannot remove** parent config
+**Inheritance behavior:**
+- Child profiles **inherit and merge** packages, dotfiles, templates, and ignore from the parent
+- Child profiles **replace** hooks from the parent
+- Child packages are added on top of parent packages (same manager lists are unioned)
 
 ### Multi-Level Inheritance
 
@@ -207,40 +191,31 @@ You can chain inheritance:
 ```yaml
 profiles:
   # Level 1: Base
-  base:
-    sources:
-      - packages
+  default:
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
 
-  # Level 2: Developer (extends base)
+  # Level 2: Developer (extends default)
   developer:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - neovim
-          - git
-          - gh
+    extends: default
+    packages:
+      homebrew: [neovim, gh]
 
   # Level 3: Web developer (extends developer)
   web-dev:
     extends: developer
-    sources:
-      - name: homebrew
-        packages:
-          - node
-          - yarn
-          - docker
+    packages:
+      homebrew: [node, yarn, docker]
 
   # Level 3: Rust developer (extends developer)
   rust-dev:
     extends: developer
-    sources:
-      - name: homebrew
-        packages:
-          - rust
-          - cargo
+    packages:
+      homebrew: [rustup]
 ```
 
 ### Resolved Configuration
@@ -254,14 +229,15 @@ heimdal profile show work-laptop --resolved
 
 Output:
 ```yaml
-Profile: work-laptop (extends: base)
+Profile: work-laptop (extends: default)
 Resolved Configuration:
-  Sources:
-    - packages: git, vim, tmux
-    - homebrew.packages: kubectl, aws-cli
+  Packages:
+    homebrew: [git, vim, tmux, kubectl, aws-cli]
+    apt: [git, vim, tmux]
   Dotfiles:
-    use_stowrc: true
-    ignore: ["*.swp", "*.tmp"]
+    - .vimrc
+    - .zshrc
+  Ignore: ["*.swp", "*.tmp"]
   Hooks:
     post_apply:
       - echo 'Work laptop configured!'
@@ -414,91 +390,76 @@ heimdal profile current
 
 Apply configuration conditionally based on environment.
 
-### OS-Specific Configuration
+### OS-Specific Dotfiles
 
-Different config per operating system:
+Use `when` conditions on individual dotfile entries:
 
 ```yaml
 profiles:
-  universal:
-    sources:
-      - packages
-      - name: homebrew     # macOS only
-        packages:
-          - neovim
-      - name: apt          # Linux (Debian/Ubuntu)
-        packages:
-          - neovim
-    hooks:
-      post_apply:
-        # macOS-specific
-        - command: "defaults write com.apple.dock autohide -bool true"
-          os: ["macos"]
-          fail_on_error: false
-        # Linux-specific
-        - command: "sudo systemctl enable ssh"
-          os: ["linux"]
-          fail_on_error: false
+  default:
+    dotfiles:
+      - .vimrc
+      - .zshrc
+      - source: .config/nvim
+        target: ~/.config/nvim
+        when:
+          os: [macos, linux]
 ```
 
-Heimdal automatically:
-- Installs from Homebrew only on macOS
-- Installs from APT only on Linux
-- Runs OS-specific hooks based on `os` field
+Heimdal automatically installs packages only from the package manager native to the current OS. If a profile defines both `homebrew` and `apt` packages, only the appropriate manager's packages are installed.
 
 ### Hostname-Based Configuration
 
-Apply different settings per hostname:
+Use `when.hostname` on dotfile entries to restrict them to specific machines:
 
 ```yaml
 profiles:
   work-laptop:
-    sources:
-      - packages
-    hooks:
-      post_apply:
-        - command: "setup-vpn"
-          when: "hostname | grep -q 'work-laptop'"
+    dotfiles:
+      - source: .ssh/config.work
+        target: ~/.ssh/config
+        when:
+          hostname: "work-laptop-*"
 ```
 
-### Environment-Based Configuration
-
-Use environment variables:
+### OS- and Profile-Scoped Dotfiles
 
 ```yaml
 profiles:
-  developer:
-    sources:
-      - packages
-    hooks:
-      post_apply:
-        - command: "setup-dev-environment"
-          when: "[ \"$ENV\" = \"development\" ]"
+  default:
+    dotfiles:
+      - source: .config/nvim
+        target: ~/.config/nvim
+        when:
+          os: [macos]
+          profile: [default, work-laptop]
 ```
 
 ## Best Practices
 
-### 1. Use Base Profile for Common Config
+### 1. Use a Base Profile for Common Config
 
 Extract shared configuration into a base profile:
 
 ```yaml
 profiles:
-  base:
-    sources:
-      - packages
+  default:
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
-      ignore:
-        - "*.swp"
-        - "*.tmp"
+      - .vimrc
+      - .zshrc
+    ignore:
+      - "*.swp"
+      - "*.tmp"
 
   work-laptop:
-    extends: base
+    extends: default
     # Only work-specific config here
 
   personal-desktop:
-    extends: base
+    extends: default
     # Only personal-specific config here
 ```
 
@@ -525,16 +486,14 @@ Each profile should have a clear purpose:
 profiles:
   # ✅ Good: Clear purpose
   web-dev:
-    extends: base
-    sources:
-      - name: homebrew
-        packages: [node, yarn, docker]
+    extends: default
+    packages:
+      homebrew: [node, yarn, docker]
 
-  # ❌ Bad: Too broad
+  # ❌ Bad: Too broad, hard to maintain
   everything:
-    sources:
-      - name: homebrew
-        packages: [node, python, rust, kubectl, docker, steam, ...]
+    packages:
+      homebrew: [node, python, rustup, kubectl, docker, ...]
 ```
 
 ### 4. Test Profile Switches
@@ -560,13 +519,12 @@ profiles:
   # Includes: Kubernetes tools, AWS CLI, Docker
   # Used on: MacBook Pro (work-laptop-2023)
   work-laptop:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - kubectl    # Kubernetes CLI
-          - aws-cli    # AWS management
-          - docker     # Container runtime
+    extends: default
+    packages:
+      homebrew:
+        - kubectl    # Kubernetes CLI
+        - aws-cli    # AWS management
+        - docker     # Container runtime
 ```
 
 ### 6. Use Profile-Specific Dotfiles
@@ -575,14 +533,11 @@ Organize dotfiles by profile:
 
 ```
 ~/.dotfiles/
-├── base/              # Shared dotfiles
-│   ├── .bashrc
-│   └── .vimrc
-├── work/              # Work-specific
-│   ├── .gitconfig
-│   └── .ssh/config
-└── personal/          # Personal-specific
-    └── .gitconfig
+├── .bashrc            # Shared dotfiles
+├── .vimrc
+├── .ssh/
+│   ├── config.work    # Profile-specific files
+│   └── config.personal
 ```
 
 Then configure profiles:
@@ -591,19 +546,17 @@ Then configure profiles:
 profiles:
   work-laptop:
     dotfiles:
-      files:
-        - source: "base/.bashrc"
-          target: "~/.bashrc"
-        - source: "work/.gitconfig"
-          target: "~/.gitconfig"
+      - .bashrc
+      - .vimrc
+      - source: .ssh/config.work
+        target: ~/.ssh/config
 
   personal-desktop:
     dotfiles:
-      files:
-        - source: "base/.bashrc"
-          target: "~/.bashrc"
-        - source: "personal/.gitconfig"
-          target: "~/.gitconfig"
+      - .bashrc
+      - .vimrc
+      - source: .ssh/config.personal
+        target: ~/.ssh/config
 ```
 
 ## Examples
@@ -612,119 +565,83 @@ profiles:
 
 ```yaml
 heimdal:
-  version: "1.0"
+  version: "1"
   repo: "git@github.com:user/dotfiles.git"
 
-sources:
-  packages:
-    - git
-    - vim
-    - tmux
-
 profiles:
-  base:
-    sources:
-      - packages
+  default:
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
 
   work:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - kubectl
-          - aws-cli
-          - terraform
-        casks:
-          - slack
-          - zoom
+    extends: default
+    packages:
+      homebrew: [kubectl, aws-cli, terraform]
+      homebrew_casks: [slack, zoom]
     hooks:
       post_apply:
-        - command: "setup-vpn"
-          description: "Configure work VPN"
+        - "echo 'Configure work VPN'"
 
   personal:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - node
-          - python
-        casks:
-          - spotify
-          - discord
-          - steam
+    extends: default
+    packages:
+      homebrew: [node, python]
+      homebrew_casks: [spotify, discord, steam]
 ```
 
 ### Example 2: Developer Specializations
 
 ```yaml
 profiles:
-  base:
-    sources:
-      - packages
+  default:
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
 
   developer:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - neovim
-          - gh
-          - docker
+    extends: default
+    packages:
+      homebrew: [neovim, gh, docker]
 
   web-dev:
     extends: developer
-    sources:
-      - name: homebrew
-        packages:
-          - node
-          - yarn
-          - nginx
+    packages:
+      homebrew: [node, yarn, nginx]
 
   rust-dev:
     extends: developer
-    sources:
-      - name: homebrew
-        packages:
-          - rust
-          - cargo-watch
+    packages:
+      homebrew: [rustup, cargo-watch]
 
   python-dev:
     extends: developer
-    sources:
-      - name: homebrew
-        packages:
-          - python
-          - pipenv
+    packages:
+      homebrew: [python, pipenv]
 ```
 
 ### Example 3: Multi-Platform
 
 ```yaml
 profiles:
-  universal:
-    sources:
-      - packages           # Cross-platform
-      - homebrew          # macOS
-      - apt               # Linux (Debian/Ubuntu)
-      - dnf               # Linux (Fedora)
-      - pacman            # Linux (Arch)
+  default:
+    packages:
+      homebrew: [git, vim, tmux, neovim]    # macOS
+      apt: [git, vim, tmux, neovim]          # Debian/Ubuntu
+      dnf: [git, vim, tmux, neovim]          # Fedora
+      pacman: [git, vim, tmux, neovim]       # Arch
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
     hooks:
       post_apply:
-        # macOS
-        - command: "defaults write com.apple.dock autohide -bool true && killall Dock"
-          os: ["macos"]
-          fail_on_error: false
-        # Linux
-        - command: "sudo systemctl enable ssh"
-          os: ["linux"]
-          fail_on_error: false
+        - "echo 'Applied on $(hostname)'"
 ```
 
 ## Troubleshooting
@@ -763,11 +680,12 @@ base -> rust-dev
 ```yaml
 # Ensure parent exists
 profiles:
-  base:          # ← Parent must exist
-    sources: [...]
-  
+  default:          # ← Parent must exist
+    packages:
+      homebrew: [git]
+
   child:
-    extends: base  # ← References existing parent
+    extends: default  # ← References existing parent
 ```
 
 ## Next Steps

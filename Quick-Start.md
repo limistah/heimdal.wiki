@@ -64,28 +64,15 @@ Found 234 dotfiles. Select which to track:
 - Uses interactive multi-select
 - Pre-ignores common files (.git, .DS_Store, etc.)
 
-**4. Package Detection**
+**4. Package Configuration**
 ```
-Detecting installed packages...
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% (12 found)
+? Which packages should be tracked in this profile?
+  (You can edit heimdal.yaml directly to add more later)
+```
+- Packages are defined as YAML lists per package manager in `heimdal.yaml`
+- Add packages to the `packages:` section under your profile after setup
 
-Found packages: git, vim, tmux, fzf, ripgrep, neovim...
-```
-- Scans Homebrew, APT, DNF, Pacman, MAS
-- Automatically detects what you have installed
-
-**5. Package Profile Selection** (Optional)
-```
-? Would you like to add a package profile?
-  > None - Just use detected packages
-    Minimal - Essential tools only
-    Developer - Full development environment
-    Web Dev - Modern web development
-    Rust Dev - Rust ecosystem
-    DevOps - Infrastructure tools
-```
-
-**6. Git Setup** (Optional)
+**5. Git Setup** (Optional)
 ```
 ? Set up Git sync?
   > Yes
@@ -99,31 +86,18 @@ Found packages: git, vim, tmux, fzf, ripgrep, neovim...
 The wizard creates `~/.dotfiles/heimdal.yaml`:
 
 ```yaml
-global:
-  dotfiles_dir: ~/.dotfiles
-  ignore_patterns:
-    - ".git"
-    - ".DS_Store"
-    - "*.swp"
-
-package_sources:
-  packages:
-    - git
-    - vim
-    - tmux
-    - fzf
-    - ripgrep
-    - neovim
+heimdal:
+  version: "1"
+  repo: "git@github.com:yourusername/dotfiles.git"  # if you configured git sync
 
 profiles:
   work-mac:
-    dotfiles:
-      targets:
-        - path: ~/.dotfiles/common
-          stow: true
     packages:
-      - docker
-      - kubectl
+      homebrew: [git, vim, tmux, fzf, ripgrep, neovim]
+    dotfiles:
+      - .vimrc
+      - .zshrc
+      - .tmux.conf
 ```
 
 ### Step 4: Apply Configuration
@@ -131,6 +105,12 @@ profiles:
 ```bash
 cd ~/.dotfiles
 heimdal apply
+```
+
+### Step 5: Validate
+
+```bash
+heimdal validate
 ```
 
 **What this does:**
@@ -249,46 +229,30 @@ Heimdal maintains compatibility with your original tool:
 
 Perfect if you already have Heimdal set up and want to use it on a new machine.
 
-### Step 1: Clone Your Dotfiles Repository
+### Step 1: Initialize with your repository
+
+```bash
+heimdal init --repo git@github.com:yourusername/dotfiles.git --profile personal
+```
+
+Or clone manually and then select your profile:
 
 ```bash
 git clone https://github.com/yourusername/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
-```
-
-### Step 2: View Available Profiles
-
-```bash
-heimdal profile list
-```
-
-**Output:**
-```
-Available profiles:
-  - work (active on work-mac)
-  - personal
-  - server
-```
-
-### Step 3: Select Profile
-
-If you have multiple profiles, switch to the one for this machine:
-
-```bash
 heimdal profile switch personal
 ```
 
-Or use the wizard to select:
-
-```bash
-heimdal wizard
-# Select "Clone existing Heimdal repository"
-```
-
-### Step 4: Apply Configuration
+### Step 2: Apply Configuration
 
 ```bash
 heimdal apply
+```
+
+### Step 3: Validate
+
+```bash
+heimdal validate
 ```
 
 **What this does:**

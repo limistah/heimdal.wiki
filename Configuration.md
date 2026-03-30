@@ -7,12 +7,11 @@ Complete reference for `heimdal.yaml` configuration file.
 - [File Location](#file-location)
 - [Basic Structure](#basic-structure)
 - [Root Configuration](#root-configuration)
-- [Package Sources](#package-sources)
 - [Profiles](#profiles)
+- [Packages Configuration](#packages-configuration)
 - [Dotfiles Configuration](#dotfiles-configuration)
 - [Hooks](#hooks)
 - [Sync Configuration](#sync-configuration)
-- [Package Mappings](#package-mappings)
 - [Validation](#validation)
 
 ## File Location
@@ -35,18 +34,16 @@ Minimal configuration example:
 
 ```yaml
 heimdal:
-  version: "1.0"
-  repo: "git@github.com:yourusername/dotfiles.git"
-
-sources:
-  packages:
-    - git
-    - vim
+  version: "1"
+  repo: "git@github.com:yourusername/dotfiles.git"  # optional
 
 profiles:
   default:
-    sources:
-      - packages
+    packages:
+      homebrew: [git, vim]
+    dotfiles:
+      - .vimrc
+      - .zshrc
 ```
 
 ## Root Configuration
@@ -57,18 +54,16 @@ Global settings for Heimdal behavior:
 
 ```yaml
 heimdal:
-  version: "1.0"              # Config schema version (required)
-  repo: "git@github..."       # Git repository URL (required for sync)
-  stow_compat: true           # Use GNU Stow-compatible symlinking (default: true)
+  version: "1"              # Config schema version (required)
+  repo: "git@github..."     # Git repository URL (optional, required for sync)
 ```
 
 **Fields:**
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `version` | string | Yes | - | Configuration schema version (currently "1.0") |
-| `repo` | string | No* | - | Git repository URL (*required for sync features) |
-| `stow_compat` | boolean | No | `true` | Enable GNU Stow compatibility mode |
+| `version` | string | Yes | - | Configuration schema version (currently "1") |
+| `repo` | string | No | - | Git repository URL (required for sync features) |
 
 ### Global Ignore Patterns
 
@@ -91,120 +86,6 @@ ignore:
 - Applied before profile-specific ignore patterns
 - Useful for version control and temporary files
 
-## Package Sources
-
-Define where packages come from. Heimdal supports multiple package managers.
-
-### Simple Packages (Auto-Mapped)
-
-Cross-platform packages that Heimdal automatically maps to the correct package manager:
-
-```yaml
-sources:
-  packages:
-    - git
-    - vim
-    - tmux
-    - curl
-    - neovim
-    - ripgrep
-    - bat
-```
-
-**Supported Packages:** 60+ built-in mappings including git, vim, neovim, tmux, curl, wget, ripgrep, bat, fd, fzf, htop, docker, kubectl, terraform, and more.
-
-See [Package Management](Package-Management) for the full list.
-
-### Homebrew (macOS)
-
-```yaml
-sources:
-  homebrew:
-    packages:       # CLI tools (formulae)
-      - neovim
-      - fzf
-      - node
-    casks:          # GUI applications
-      - iterm2
-      - visual-studio-code
-      - docker
-      - slack
-    hooks:
-      pre_install:
-        - command: "brew update"
-          description: "Update Homebrew"
-      post_install:
-        - command: "brew cleanup"
-          description: "Clean up cache"
-```
-
-### Mac App Store
-
-```yaml
-sources:
-  mas:
-    packages:
-      - id: 497799835
-        name: "Xcode"
-      - id: 1352778147
-        name: "Bitwarden"
-    hooks:
-      pre_install:
-        - command: "mas account"
-          description: "Check App Store login"
-          fail_on_error: false
-```
-
-**Requirements:**
-- `mas` CLI must be installed: `brew install mas`
-- Must be signed into App Store
-
-### APT (Debian/Ubuntu)
-
-```yaml
-sources:
-  apt:
-    packages:
-      - build-essential
-      - python3-pip
-      - python3-venv
-      - curl
-    hooks:
-      pre_install:
-        - command: "sudo apt-get update"
-          description: "Update package lists"
-```
-
-### DNF (Fedora/RHEL/CentOS)
-
-```yaml
-sources:
-  dnf:
-    packages:
-      - gcc
-      - make
-      - python3-devel
-    hooks:
-      pre_install:
-        - command: "sudo dnf check-update"
-          description: "Update DNF"
-          fail_on_error: false
-```
-
-### Pacman (Arch/Manjaro)
-
-```yaml
-sources:
-  pacman:
-    packages:
-      - base-devel
-      - python-pip
-    hooks:
-      pre_install:
-        - command: "sudo pacman -Sy"
-          description: "Update Pacman"
-```
-
 ## Profiles
 
 Profiles let you define different configurations for different machines or environments.
@@ -214,210 +95,198 @@ Profiles let you define different configurations for different machines or envir
 ```yaml
 profiles:
   default:
-    sources:
-      - packages
-      - homebrew
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
+    hooks:
+      pre_apply: []
+      post_apply: ["echo done"]
 ```
 
 ### Profile Inheritance
 
-Profiles can extend other profiles using `extends`:
+Profiles can extend other profiles using `extends`. When a child extends a parent:
+- `dotfiles`, `packages`, `templates`, and `ignore` are **unioned** (merged)
+- `hooks` are **replaced** by the child
 
 ```yaml
 profiles:
-  # Base profile
-  base:
-    sources:
-      - packages
+  # Base profile (shared config)
+  default:
+    packages:
+      homebrew: [git, vim, tmux]
+      apt: [git, vim, tmux]
     dotfiles:
-      use_stowrc: true
+      - .vimrc
+      - .zshrc
 
-  # Work laptop inherits from base
-  work-laptop:
-    extends: base
-    sources:
-      - name: homebrew
-        packages:
-          - kubectl
-          - aws-cli
-          - terraform
-        casks:
-          - postman
-          - zoom
-
-  # Personal desktop inherits from base
-  personal-desktop:
-    extends: base
-    sources:
-      - name: apt
-        packages:
-          - steam
-          - gimp
+  # Work profile extends default
+  work:
+    extends: default
+    packages:
+      homebrew: [slack, zoom]
 ```
 
 ### Profile-Specific Ignore
 
-Override global ignore patterns per profile:
-
 ```yaml
 profiles:
   myprofile:
-    dotfiles:
-      use_stowrc: true
-      ignore:
-        - "*.swp"
-        - "*.swo"
-        - "*.tmp"
+    ignore:
+      - "*.swp"
+      - "*.swo"
+      - "*.tmp"
 ```
 
 ### Activating Profiles
 
 ```bash
 # Apply specific profile
-heimdal apply --profile work-laptop
+heimdal apply --profile work
 
-# Set default profile
-heimdal config set profile work-laptop
+# Switch default profile
+heimdal profile switch work
+```
+
+## Packages Configuration
+
+Packages are listed under each profile's `packages:` section, organized by package manager. There is no external package database — the YAML lists are the source of truth.
+
+### Per-Manager Package Lists
+
+Each package manager has its own list. There is no cross-platform name mapping; you specify packages for each manager independently:
+
+```yaml
+profiles:
+  default:
+    packages:
+      homebrew: [git, vim, ripgrep]
+      homebrew_casks: [iterm2]
+      apt: [git, vim, ripgrep]
+      dnf: [git, vim]
+      pacman: [git, vim]
+      apk: [git, vim]
+```
+
+**Supported package manager keys:**
+
+| Key | Package Manager | Platform |
+|-----|----------------|----------|
+| `homebrew` | Homebrew formulae | macOS |
+| `homebrew_casks` | Homebrew casks | macOS |
+| `apt` | APT | Debian/Ubuntu |
+| `dnf` | DNF/YUM | Fedora/RHEL/CentOS |
+| `pacman` | Pacman | Arch/Manjaro |
+| `apk` | APK | Alpine Linux |
+
+Heimdal only installs from the package manager(s) native to the current OS. Keys for other platforms are ignored.
+
+### Profile-Specific Packages
+
+```yaml
+profiles:
+  work:
+    extends: default
+    packages:
+      homebrew: [docker, kubectl, terraform]
+      homebrew_casks: [postman, zoom]
+
+  personal:
+    extends: default
+    packages:
+      homebrew: [spotify]
+      homebrew_casks: [vlc]
 ```
 
 ## Dotfiles Configuration
 
-Heimdal manages dotfiles using GNU Stow-compatible symlinking.
+### Shorthand Syntax
 
-### Using `.stowrc`
-
-Recommended approach - use `.stowrc` file for configuration:
+A plain string is treated as a path relative to the dotfiles directory, symlinked to the same path under `~`:
 
 ```yaml
 profiles:
-  myprofile:
+  default:
     dotfiles:
-      use_stowrc: true
-      ignore:
-        - "*.swp"
+      - .vimrc            # ~/.vimrc
+      - .zshrc            # ~/.zshrc
+      - .config/nvim      # ~/.config/nvim
 ```
 
-**Example `.stowrc`:**
+### Explicit Mapping
 
-```
---target=$HOME
---dotfiles
---no-folding
---ignore=\.DS_Store
---ignore=README\.md
-```
-
-See [Dotfile Management](Dotfile-Management) for detailed `.stowrc` configuration.
-
-### Explicit File Mappings
-
-Alternatively, specify explicit symlink mappings:
+Use a `source`/`target` object for custom destinations or conditional application:
 
 ```yaml
 profiles:
-  myprofile:
+  default:
     dotfiles:
-      symlink_all: false
-      files:
-        - source: ".bashrc"
-          target: "~/.bashrc"
-        - source: ".config/nvim"
-          target: "~/.config/nvim"
-        - source: ".zshrc"
-          target: "~/.zshrc"
+      - source: .config/nvim
+        target: ~/.config/nvim
+        when:
+          os: [macos, linux]
+          hostname: "dev-*"
+          profile: [default]
 ```
 
-**Fields:**
+**`when` condition fields:**
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `use_stowrc` | boolean | `true` | Use `.stowrc` for configuration |
-| `symlink_all` | boolean | `true` | Symlink all files in dotfiles directory |
-| `ignore` | string[] | `[]` | Profile-specific ignore patterns |
-| `files` | object[] | `[]` | Explicit file mappings (when `symlink_all: false`) |
+| Field | Type | Description |
+|-------|------|-------------|
+| `os` | string[] | Apply only on these OS values: `macos`, `linux` |
+| `hostname` | string | Glob pattern to match hostname |
+| `profile` | string[] | Apply only when one of these profiles is active |
 
 ## Hooks
 
-Run commands before or after package installations.
+Run commands before or after operations. Hook lists are **replaced** (not merged) when a child profile extends a parent.
 
 ### Hook Types
 
-- `pre_install` - Before installing packages
-- `post_install` - After installing packages
-- `post_apply` - After applying entire profile
+```yaml
+profiles:
+  default:
+    hooks:
+      pre_apply: []
+      post_apply: ["echo done"]
+      pre_sync: []
+      post_sync: []
+```
+
+**Hook Types:**
+
+| Key | When it runs |
+|-----|-------------|
+| `pre_apply` | Before applying the profile |
+| `post_apply` | After applying the profile |
+| `pre_sync` | Before syncing |
+| `post_sync` | After syncing |
 
 ### Simple Hooks
 
 ```yaml
 hooks:
-  pre_install:
-    - "brew update"
-    - "sudo apt-get update"
-```
-
-### Detailed Hooks
-
-```yaml
-hooks:
-  pre_install:
-    - command: "sudo apt-get update"
-      description: "Update package lists"
-      os: ["linux"]
-      when: "[ -f /usr/bin/apt-get ]"
-      fail_on_error: true
-
-  post_install:
-    - command: "brew cleanup"
-      description: "Clean Homebrew cache"
-      os: ["macos"]
-      fail_on_error: false
-
   post_apply:
-    - command: "defaults write com.apple.dock autohide -bool true && killall Dock"
-      description: "Auto-hide macOS dock"
-      os: ["macos"]
-      fail_on_error: false
+    - "brew cleanup"
+    - "echo 'Configuration applied!'"
 ```
 
-**Hook Fields:**
+## Templates Configuration
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `command` | string | - | Shell command to execute |
-| `description` | string | `""` | Human-readable description |
-| `os` | string[] | `[]` | OS filter: `["macos", "linux", "windows"]` |
-| `when` | string | `""` | Shell condition for conditional execution |
-| `fail_on_error` | boolean | `true` | Stop execution if command fails |
-
-### OS-Specific Hooks
-
-Filter hooks by operating system:
+Templates render files with variable substitution:
 
 ```yaml
-hooks:
-  post_apply:
-    # macOS only
-    - command: "defaults write ..."
-      os: ["macos"]
-    
-    # Linux only
-    - command: "sudo systemctl enable ssh"
-      os: ["linux"]
-```
-
-### Conditional Hooks
-
-Use `when` for conditional execution:
-
-```yaml
-hooks:
-  pre_install:
-    - command: "xcode-select --install"
-      description: "Install Xcode CLI tools"
-      when: "! xcode-select -p &>/dev/null"
-      fail_on_error: false
+profiles:
+  default:
+    templates:
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "My Name"
+          email: "me@example.com"
 ```
 
 ## Sync Configuration
@@ -454,50 +323,6 @@ sync:
 
 See [Git Sync](Git-Sync) for sync workflows.
 
-## Package Mappings
-
-Override default package name mappings for specific package managers.
-
-### Custom Mappings
-
-```yaml
-mappings:
-  docker:
-    apt: "docker.io"          # Debian/Ubuntu uses docker.io
-    brew: "docker"
-    dnf: "docker"
-    pacman: "docker"
-  
-  nodejs:
-    apt: "nodejs"
-    brew: "node"              # Homebrew uses 'node'
-    dnf: "nodejs"
-    pacman: "nodejs"
-```
-
-### Built-in Mappings
-
-Heimdal includes 60+ built-in package mappings with smart normalization:
-
-**Common Aliases:**
-```
-nodejs  → node
-golang  → go
-postgres → postgresql
-k8s     → kubectl
-rg      → ripgrep
-nvim    → neovim
-```
-
-**Fuzzy Matching:**
-```
-ripgrap  → suggests 'ripgrep'
-dokcer   → suggests 'docker'
-kubctl   → suggests 'kubectl'
-```
-
-See [Package Management - Package Mappings](Package-Management#package-mappings) for details.
-
 ## Validation
 
 ### Validate Configuration
@@ -523,7 +348,7 @@ heimdal:
 
 # ✅ Correct
 heimdal:
-  version: "1.0"
+  version: "1"
   repo: "..."
 ```
 
@@ -532,15 +357,6 @@ heimdal:
 profiles:
   work:
     extends: nonexistent  # ❌ Profile doesn't exist
-```
-
-**Duplicate Source Names:**
-```yaml
-sources:
-  packages:
-    - git
-  packages:  # ❌ Duplicate key
-    - vim
 ```
 
 ### Schema Validation
@@ -559,58 +375,75 @@ Heimdal validates configuration against the schema:
 
 ```yaml
 heimdal:
-  version: "1.0"
-  repo: "git@github.com:yourusername/dotfiles.git"
-
-sources:
-  packages:
-    - git
-    - vim
+  version: "1"
 
 profiles:
   default:
-    sources:
-      - packages
+    packages:
+      homebrew: [git, vim]
+    dotfiles:
+      - .vimrc
+      - .zshrc
 ```
 
 ### Multi-Platform Configuration
 
 ```yaml
 heimdal:
-  version: "1.0"
+  version: "1"
   repo: "git@github.com:yourusername/dotfiles.git"
 
-sources:
-  packages:
-    - git
-    - vim
-    - tmux
-  
-  homebrew:
-    packages:
-      - neovim
-  
-  apt:
-    packages:
-      - build-essential
-
 profiles:
-  universal:
-    sources:
-      - packages
-      - homebrew
-      - apt
+  default:
+    packages:
+      homebrew: [git, vim, tmux, neovim]
+      apt: [git, vim, tmux, neovim, build-essential]
+      dnf: [git, vim, tmux]
+    dotfiles:
+      - .vimrc
+      - .zshrc
+      - .tmux.conf
     hooks:
       post_apply:
-        - command: "defaults write ..."
-          os: ["macos"]
-        - command: "sudo systemctl ..."
-          os: ["linux"]
+        - "echo 'Applied on $(hostname)'"
 ```
 
 ### Full-Featured Configuration
 
-See the complete example: [`examples/full.yaml`](https://github.com/limistah/heimdal/blob/main/examples/full.yaml)
+```yaml
+heimdal:
+  version: "1"
+  repo: "git@github.com:yourusername/dotfiles.git"
+
+profiles:
+  default:
+    packages:
+      homebrew: [git, vim, ripgrep, fzf]
+      homebrew_casks: [iterm2]
+      apt: [git, vim, ripgrep, fzf]
+    dotfiles:
+      - .vimrc
+      - .zshrc
+      - source: .config/nvim
+        target: ~/.config/nvim
+        when:
+          os: [macos, linux]
+    templates:
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "My Name"
+          email: "me@example.com"
+    hooks:
+      post_apply: ["echo done"]
+    ignore: [".DS_Store", "*.md"]
+
+  work:
+    extends: default
+    packages:
+      homebrew: [slack, zoom, kubectl]
+      homebrew_casks: [postman]
+```
 
 ## Next Steps
 
@@ -630,11 +463,11 @@ heimdal validate
 heimdal apply
 
 # Apply specific profile
-heimdal apply --profile work-laptop
+heimdal apply --profile work
 
 # Dry-run (preview changes)
 heimdal apply --dry-run
 
 # Edit configuration
-$EDITOR ~/.config/heimdal/heimdal.yaml
+$EDITOR ~/.dotfiles/heimdal.yaml
 ```

@@ -27,8 +27,7 @@
 
 - [Technical Documentation](https://github.com/limistah/heimdal/tree/main/docs)
 - [Contributing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/CONTRIBUTING.md)
-- [Package Database](https://github.com/limistah/heimdal-packages)
 
 ---
 
-**[Main Repository](https://github.com/limistah/heimdal)** | **[Packages](https://github.com/limistah/heimdal-packages)**
+**[Main Repository](https://github.com/limistah/heimdal)**

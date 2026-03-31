@@ -8,7 +8,6 @@ Heimdal provides a unified interface for managing packages across multiple packa
 - [Supported Package Managers](#supported-package-managers)
 - [Basic Commands](#basic-commands)
 - [Package Search](#package-search)
-- [Package Suggestions](#package-suggestions)
 - [Configuration](#configuration)
 
 ## Overview
@@ -17,7 +16,6 @@ Heimdal's package system provides:
 
 - **Config-driven** - Packages live in `heimdal.yaml` under each profile; `add`/`remove` modify the config
 - **Native search** - `packages search` delegates to the native package manager (brew, apt, etc.)
-- **Project detection** - `packages suggest` scans project files and recommends relevant packages
 - **Per-manager lists** - Each package manager has its own list; no cross-platform name mapping
 
 ## Supported Package Managers
@@ -93,39 +91,6 @@ heimdal packages search neovim
 - Runs the native package manager search (e.g., `brew search neovim`, `apt search neovim`)
 - Returns results directly from the package manager
 - No local database or fuzzy matching — results depend on the native tool
-
-## Package Suggestions
-
-`packages suggest` scans your project files and recommends packages to add:
-
-```bash
-# Scan current directory
-heimdal packages suggest
-
-# Scan a specific directory
-heimdal packages suggest --dir ~/my-project
-```
-
-**Detected project types:**
-
-| File | Suggested packages |
-|------|-------------------|
-| `Cargo.toml` | Rust toolchain |
-| `package.json` | Node.js / npm |
-| `Gemfile` | Ruby / bundler |
-| `requirements.txt` / `pyproject.toml` | Python |
-| `go.mod` | Go |
-
-**Example output:**
-```
-Detected Rust project (Cargo.toml found)
-
-Suggested packages for homebrew:
-  - rust
-  - cargo
-
-Add these to your profile? (Y/n)
-```
 
 ## Configuration
 

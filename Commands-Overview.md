@@ -178,7 +178,6 @@ heimdal packages <ACTION> [OPTIONS]
 | `search <query>` | Search via native package manager | `heimdal packages search neovim` |
 | `info <name>` | Direct to native package manager | `heimdal packages info docker` |
 | `list` | List packages from heimdal.yaml | `heimdal packages list` |
-| `suggest` | Scan project files and suggest packages | `heimdal packages suggest` |
 | `groups` | Inform about managing groups in heimdal.yaml | `heimdal packages groups` |
 
 **Examples:**
@@ -194,9 +193,6 @@ heimdal packages search neovim
 
 # List packages in current profile's config
 heimdal packages list
-
-# Suggest packages based on project files
-heimdal packages suggest --dir ~/my-project
 ```
 
 **See:** [Heimdal Packages](Heimdal-Packages) guide

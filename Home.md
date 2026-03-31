@@ -29,7 +29,6 @@ Heimdal is a cross-platform tool that helps you:
 - Packages defined in `heimdal.yaml` under each profile's `packages:` section
 - `packages add/remove/list` modify the config file directly
 - `packages search` delegates to the native package manager
-- `packages suggest` scans project files and recommends packages
 
 [Learn more →](Package-Management)
 
@@ -156,11 +155,6 @@ That's it! Your dotfiles are now managed by Heimdal.
 heimdal packages add neovim --manager homebrew
 ```
 
-### Suggest Packages for a Project
-```bash
-heimdal packages suggest
-```
-
 ### Switch Profiles
 ```bash
 heimdal profile switch work
@@ -182,7 +176,6 @@ heimdal secret set API_KEY "your-secret-value"
 ### v3 - Simplified Package Management
 - Packages live only in `heimdal.yaml` — no external package database
 - `packages search` now shells out to the native package manager
-- `packages suggest` scans project files (Cargo.toml, package.json, Gemfile, etc.)
 - State file at `~/.heimdal/state.json`
 - All 16 subcommands: init, apply, status, sync, diff, commit, profile, packages, template, secret, import, wizard, validate, rollback, state, auto-sync
 

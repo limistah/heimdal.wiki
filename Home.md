@@ -1,23 +1,23 @@
 # Welcome to Heimdal
 
-**A universal dotfile and system configuration manager built in Rust**
+**A universal dotfile and system configuration manager**
 
 Heimdal automatically manages your dotfiles, installs packages, and keeps your development environment in sync across multiple machines.
 
 ## Quick Links
 
-- 🚀 [Quick Start](Quick-Start) - Get started in 2 minutes
-- 📦 [Installation](Installation) - Install on your platform
-- 📚 [Package Management](Package-Management) - Search and install packages
-- ⚙️ [Configuration](Configuration) - Configure Heimdal
-- 🐛 [Troubleshooting](Troubleshooting) - Common issues and solutions
+- [Quick Start](Quick-Start) - Get started in a few minutes
+- [Installation](Installation) - Install on your platform
+- [Package Management](Package-Management) - Search and install packages
+- [Configuration](Configuration) - Configure Heimdal
+- [Troubleshooting](Troubleshooting) - Common issues and solutions
 
 ## What is Heimdal?
 
 Heimdal is a cross-platform tool that helps you:
 
 - **Manage dotfiles** across multiple machines with intelligent symlinking
-- **Install packages** from a unified interface (Homebrew, APT, DNF, Pacman, MAS)
+- **Install packages** from a unified interface (Homebrew, APT, DNF, Pacman, APK, MAS)
 - **Keep configurations in sync** using Git
 - **Use multiple profiles** for different machines (work, personal, server)
 - **Store secrets securely** using OS-native keychains
@@ -25,62 +25,63 @@ Heimdal is a cross-platform tool that helps you:
 
 ## Key Features
 
-### 📦 Universal Package Management
-- Packages defined in `heimdal.yaml` under each profile's `packages:` section
-- `packages add/remove/list` modify the config file directly
-- `packages search` delegates to the native package manager
+### Universal Package Management
 
-[Learn more →](Package-Management)
+Packages are defined in `heimdal.yaml` under each profile's `packages:` section. Use `common:` for cross-platform packages, or specify packages per manager (`homebrew:`, `apt:`, `dnf:`, etc.).
 
-### 🔗 Intelligent Symlinking
-- GNU Stow-compatible
+[Learn more](Package-Management)
+
+### Intelligent Symlinking
+
+- GNU Stow-style fallback when `dotfiles:` list is empty
 - Automatic conflict detection
-- Multiple resolution strategies
+- `--force` and `--backup` options
 - Rollback support
 
-[Learn more →](Dotfile-Management)
+[Learn more](Dotfile-Management)
 
-### 🎭 Profile System
+### Profile System
+
 - Multiple profiles (work, personal, server)
-- Profile inheritance
-- Conditional configuration
-- Easy switching
+- Profile inheritance via `extends:`
+- Packages/dotfiles/templates/ignore are unioned; hooks are replaced
+- Easy switching with `heimdal profile switch`
 
-[Learn more →](Profile-System)
+[Learn more](Profile-System)
 
-### 🎨 Template System
-- Variable substitution
-- Machine-specific configurations
-- Environment variable support
-- Conditional templates
+### Template System
 
-[Learn more →](Template-System)
+- `{{ variable }}` substitution syntax
+- Undefined variables are preserved (not errors)
+- System variables: `os`, `hostname`, `user`, `home`, `env.VAR`, `secrets.NAME`
+- Per-profile `vars:` in the templates list
 
-### 🔐 Secret Management
-- OS-native keychain integration
-- Never stored in Git
-- Encrypted storage
-- Easy CLI access
+[Learn more](Template-System)
 
-[Learn more →](Secret-Management)
+### Secret Management
 
-### 🌿 Git-Based Sync
-- Automatic sync across machines
-- Conflict detection and resolution
-- State management (Terraform-inspired)
-- Branch support
+- OS-native keychain via `keyring` (macOS Keychain, Linux Secret Service)
+- Secrets never stored in Git
+- Names-only manifest at `<dotfiles_path>/.heimdal/secrets_manifest.json`
+- Available in templates as `{{ secrets.NAME }}`
 
-[Learn more →](Git-Sync)
+[Learn more](Secret-Management)
+
+### Git-Based Sync
+
+- `heimdal sync` pulls from remote and applies config
+- `heimdal commit` stages and commits with optional push
+- `heimdal autosync` for background automation
+- All Git operations shell out to the `git` binary
+
+[Learn more](Git-Sync)
 
 ## Getting Started
 
 ### 1. Install Heimdal
 
-Choose your platform:
-
 **macOS (Homebrew)**
 ```bash
-brew tap limistah/tap
 brew install limistah/tap/heimdal
 ```
 
@@ -89,12 +90,7 @@ brew install limistah/tap/heimdal
 cargo install heimdal
 ```
 
-**Direct install script**
-```bash
-curl -fsSL https://raw.githubusercontent.com/limistah/heimdal/main/install.sh | bash
-```
-
-[See all installation methods →](Installation)
+[See all installation methods](Installation)
 
 ### 2. Run the Wizard
 
@@ -102,13 +98,12 @@ curl -fsSL https://raw.githubusercontent.com/limistah/heimdal/main/install.sh | 
 heimdal wizard
 ```
 
-The wizard will:
-- Scan your dotfiles
-- Detect installed packages
-- Generate configuration
-- Set up Git sync (optional)
+The wizard offers three flows:
+- **Fresh setup** — scan your system and generate a config
+- **Import existing** — migrate from Stow, dotbot, chezmoi, yadm, or homesick
+- **Clone existing repo** — set up Heimdal on a new machine from your existing dotfiles repo
 
-[Complete setup guide →](Quick-Start)
+[Complete setup guide](Quick-Start)
 
 ### 3. Apply Configuration
 
@@ -116,11 +111,10 @@ The wizard will:
 heimdal apply
 ```
 
-That's it! Your dotfiles are now managed by Heimdal.
+This installs packages, creates symlinks, and renders templates.
 
 ## Documentation
 
-### For Users
 - [Quick Start](Quick-Start) - Get up and running
 - [Installation](Installation) - Platform-specific install guides
 - [Package Management](Package-Management) - Search and install packages
@@ -130,61 +124,45 @@ That's it! Your dotfiles are now managed by Heimdal.
 - [Template System](Template-System) - Use variables in configs
 - [Secret Management](Secret-Management) - Secure secret storage
 - [Git Sync](Git-Sync) - Keep configs in sync
+- [Commands Overview](Commands-Overview) - All CLI commands
 - [Troubleshooting](Troubleshooting) - Common issues
-
-### For Contributors
-- [CLI Development](https://github.com/limistah/heimdal/wiki/CLI-Development) - Contribute to the CLI
-- [Testing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/TESTING.md) - Write tests
-- [Contributing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/CONTRIBUTING.md) - Contribution guidelines
-
-### Technical Documentation
-- [Architecture Overview](https://github.com/limistah/heimdal/blob/main/docs/ARCHITECTURE.md) - System design
-- [State Management](https://github.com/limistah/heimdal/blob/main/docs/STATE_MANAGEMENT.md) - State system
-- [Module Guide](https://github.com/limistah/heimdal/blob/main/docs/MODULE_GUIDE.md) - Codebase structure
+- [FAQ](FAQ) - Frequently asked questions
 
 ## Community & Support
 
-- 🐛 [Report bugs](https://github.com/limistah/heimdal/issues)
-- 💡 [Request features](https://github.com/limistah/heimdal/discussions)
-- 💬 [Ask questions](https://github.com/limistah/heimdal/discussions)
+- [Report bugs](https://github.com/limistah/heimdal/issues)
+- [Request features](https://github.com/limistah/heimdal/discussions)
+- [Ask questions](https://github.com/limistah/heimdal/discussions)
 
 ## Quick Examples
 
 ### Add a Package
+
 ```bash
 heimdal packages add neovim --manager homebrew
 ```
 
 ### Switch Profiles
+
 ```bash
 heimdal profile switch work
 heimdal apply
 ```
 
 ### Sync Configuration
+
 ```bash
 heimdal sync
 ```
 
 ### Store a Secret
+
 ```bash
-heimdal secret set API_KEY "your-secret-value"
+heimdal secret add API_KEY --value "your-secret-value"
 ```
-
-## What's New
-
-### v3 - Simplified Package Management
-- Packages live only in `heimdal.yaml` — no external package database
-- `packages search` now shells out to the native package manager
-- State file at `~/.heimdal/state.json`
-- All 16 subcommands: init, apply, status, sync, diff, commit, profile, packages, template, secret, import, wizard, validate, rollback, state, auto-sync
-
-[See full changelog →](https://github.com/limistah/heimdal/blob/main/CHANGELOG.md)
 
 ---
 
-**Ready to get started?** → [Quick Start Guide](Quick-Start)
+**Ready to get started?** [Quick Start Guide](Quick-Start)
 
-**Need help?** → [Troubleshooting](Troubleshooting)
-
-**Want to contribute?** → [Contributing Guide](https://github.com/limistah/heimdal/blob/main/docs/dev/CONTRIBUTING.md)
+**Need help?** [Troubleshooting](Troubleshooting)

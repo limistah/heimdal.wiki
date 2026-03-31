@@ -11,7 +11,10 @@ Common issues and solutions for Heimdal.
 - [Git Sync Issues](#git-sync-issues)
 - [Secret Management](#secret-management)
 - [Template Rendering](#template-rendering)
-- [Performance Issues](#performance-issues)
+- [State Issues](#state-issues)
+- [Getting More Help](#getting-more-help)
+
+---
 
 ## Installation Issues
 
@@ -19,27 +22,17 @@ Common issues and solutions for Heimdal.
 
 **Problem:** `heimdal: command not found` after installation
 
-**Solutions:**
-
-**On macOS (Homebrew):**
+**macOS (Homebrew):**
 ```bash
-# Check if installed
 brew list | grep heimdal
-
-# Reinstall if needed
-brew reinstall heimdal
-
-# Add to PATH
+brew reinstall limistah/tap/heimdal
 echo 'export PATH="/usr/local/bin:$PATH"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-**On Linux (Cargo):**
+**Cargo:**
 ```bash
-# Check cargo bin path
 ls ~/.cargo/bin/heimdal
-
-# Add to PATH
 echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 ```
@@ -50,34 +43,13 @@ which heimdal
 heimdal --version
 ```
 
-### Permission Denied
+### Permission Denied Running Heimdal
 
-**Problem:** `Permission denied` when running heimdal
-
-**Solution:**
 ```bash
-# Make executable
 chmod +x ~/.cargo/bin/heimdal
-
-# Or reinstall
-cargo install --force heimdal
 ```
 
-### Rust/Cargo Not Found
-
-**Problem:** `cargo: command not found` during installation
-
-**Solution:**
-```bash
-# Install Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-
-# Restart shell
-source $HOME/.cargo/env
-
-# Try again
-cargo install heimdal
-```
+---
 
 ## Configuration Errors
 
@@ -85,26 +57,19 @@ cargo install heimdal
 
 **Problem:** `Error parsing heimdal.yaml: invalid YAML`
 
-**Solutions:**
+YAML uses spaces for indentation — never tabs:
 
-**Check indentation (spaces, not tabs):**
 ```yaml
-# ❌ Wrong: tabs
+# Wrong: tab characters
 heimdal:
-	version: "1.0"
+	version: "1"
 
-# ✅ Correct: 2 spaces
+# Correct: 2 spaces
 heimdal:
-  version: "1.0"
+  version: "1"
 ```
 
-**Validate with online tool:**
-```bash
-# Copy your config to https://www.yamllint.com/
-cat heimdal.yaml
-```
-
-**Use heimdal validate:**
+Validate:
 ```bash
 heimdal validate --config heimdal.yaml
 ```
@@ -113,496 +78,295 @@ heimdal validate --config heimdal.yaml
 
 **Problem:** `Profile 'xyz' not found`
 
-**Solutions:**
-
-**List available profiles:**
 ```bash
-heimdal profiles
+heimdal profile list
 ```
 
-**Check spelling in heimdal.yaml:**
-```yaml
-profiles:
-  work-laptop:    # ← Must match exactly
-    sources: [...]
-```
-
-**Apply with correct profile:**
-```bash
-heimdal apply --profile work-laptop
-```
+Check spelling in `heimdal.yaml` — the profile name must match exactly.
 
 ### Missing Required Fields
 
 **Problem:** `Missing required field 'version'`
 
-**Solution:**
 ```yaml
-# Add required fields
+# Correct minimal config
 heimdal:
-  version: "1.0"        # ← Required
-  repo: "git@github..." # ← Required for sync
+  version: "1"     # required
 
 profiles:
-  default:              # ← At least one profile required
-    sources: [...]
+  default:         # at least one profile required
+    dotfiles:
+      - .vimrc
 ```
 
 ### Parent Profile Not Found
 
 **Problem:** `Parent profile 'base' not found`
 
-**Solution:**
 ```yaml
-# Ensure parent exists before child
 profiles:
-  base:               # ← Parent must exist
-    sources: [...]
-  
+  base:              # parent must be defined
+    packages:
+      common: [git]
+
   work:
-    extends: base     # ← Can reference parent
-    sources: [...]
+    extends: base    # references existing parent
 ```
+
+---
 
 ## Package Installation
 
 ### Package Not Found
 
-**Problem:** `Package 'xyz' not found in database`
-
-**Solutions:**
-
-**Search for correct name:**
 ```bash
-heimdal packages search xyz
+# Search with native PM to find the correct name
+heimdal packages search <query>
+brew search <name>
+apt-cache search <name>
 ```
 
-**Update package database:**
+### Package Manager Not Found
+
 ```bash
-heimdal packages update
-heimdal packages search xyz
+which brew       # or apt-get, dnf, pacman, apk
+```
+
+Install Homebrew on macOS if missing:
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
 ### Permission Denied Installing Package
 
-**Problem:** `Permission denied` when installing package
-
-**Solutions:**
-
-**Use sudo for system packages:**
+**APT/DNF (Linux):** These require `sudo`. Heimdal will prompt for it when needed. If it doesn't, install manually:
 ```bash
-# APT (Debian/Ubuntu)
-sudo apt-get install package-name
-
-# Or let Heimdal handle it
-heimdal apply  # Will prompt for sudo when needed
+sudo apt-get install <package>
 ```
 
-**Check Homebrew permissions (macOS):**
+**Homebrew (macOS):**
 ```bash
-# Fix Homebrew permissions
-sudo chown -R $(whoami) /usr/local/Cellar
 brew doctor
+sudo chown -R $(whoami) /usr/local/Cellar
 ```
 
-### Package Already Installed
+### Package Already Installed Warning
 
-**Problem:** `Package 'vim' is already installed`
+This is informational — Heimdal skips packages that are already installed. It is not an error.
 
-**Solution:**
-```bash
-# This is just a warning, not an error
-# Heimdal will skip installation
-
-# Or remove and reinstall
-heimdal packages remove vim
-heimdal packages add vim
-```
-
-### Homebrew Not Installed
-
-**Problem:** `Homebrew not found` on macOS
-
-**Solution:**
-```bash
-# Install Homebrew
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-# Add to PATH
-echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
-eval "$(/opt/homebrew/bin/brew shellenv)"
-
-# Try again
-heimdal apply
-```
+---
 
 ## Symlink Problems
 
-### Symlink Already Exists
+### File Already Exists at Target
 
-**Problem:** `Target already exists and is not a symlink`
+**Problem:** Heimdal exits with a conflict error for `~/.vimrc`
 
-**Solutions:**
-
-**Backup and retry:**
 ```bash
-# Manual backup
-cp ~/.vimrc ~/.vimrc.backup
+# Option 1: back up conflicting files and proceed
+heimdal apply --backup
+
+# Option 2: force-overwrite
+heimdal apply --force
+
+# Option 3: manually resolve
+mv ~/.vimrc ~/.vimrc.bak
 heimdal apply
-
-# Or use force
-heimdal apply --force backup
-```
-
-**Check what exists:**
-```bash
-ls -la ~/.vimrc
-# If it's a regular file, back it up
-# If it's already a symlink, check target
-readlink ~/.vimrc
 ```
 
 ### Permission Denied Creating Symlink
 
-**Problem:** `Permission denied when creating symlink for .vimrc`
-
-**Solutions:**
-
-**Check target directory permissions:**
 ```bash
 ls -la ~/
 chmod 755 ~/
-```
 
-**Check if target is owned by different user:**
-```bash
-ls -la ~/.vimrc
-# If owned by root:
+# If the file is owned by root:
 sudo chown $(whoami) ~/.vimrc
 ```
 
 ### Broken Symlinks
 
-**Problem:** Symlink points to non-existent file
+**Problem:** A symlink points to a file that no longer exists.
 
-**Solutions:**
-
-**Find broken symlinks:**
 ```bash
-find ~ -maxdepth 1 -type l ! -exec test -e {} \; -print
-```
+# Find broken symlinks in home
+find ~ -maxdepth 2 -type l ! -exec test -e {} \; -print
 
-**Remove broken symlinks:**
-```bash
-find ~ -maxdepth 1 -type l ! -exec test -e {} \; -delete
-```
+# Remove them
+find ~ -maxdepth 2 -type l ! -exec test -e {} \; -delete
 
-**Reapply configuration:**
-```bash
+# Reapply
 heimdal apply
 ```
 
-### .stowrc Not Found
-
-**Problem:** `use_stowrc=true but .stowrc not found`
-
-**Solutions:**
-
-**Create .stowrc:**
-```bash
-cd ~/.dotfiles
-cat > .stowrc << 'EOF'
---target=$HOME
---dotfiles
---no-folding
---ignore=\.git
---ignore=README\.md
-EOF
-```
-
-**Or disable stowrc:**
-```yaml
-profiles:
-  default:
-    dotfiles:
-      use_stowrc: false
-      symlink_all: true
-```
+---
 
 ## Git Sync Issues
 
 ### Authentication Failed
 
-**Problem:** `Authentication failed` when pushing/pulling
-
-**Solutions:**
-
-**Check SSH key:**
 ```bash
-# Test connection
+# Test SSH connection
 ssh -T git@github.com
 
-# If fails, generate key
-ssh-keygen -t ed25519 -C "your_email@example.com"
-
-# Add to GitHub
-cat ~/.ssh/id_ed25519.pub
-# Copy and add at https://github.com/settings/keys
-```
-
-**Use HTTPS with token:**
-```bash
-# Change to HTTPS
-git remote set-url origin https://github.com/user/dotfiles.git
-
-# Create personal access token at:
-# https://github.com/settings/tokens
+# Generate a new key if needed
+ssh-keygen -t ed25519 -C "you@example.com"
+# Add the public key at https://github.com/settings/keys
 ```
 
 ### Merge Conflicts
 
-**Problem:** `Merge conflict in .vimrc`
+**Problem:** `Merge conflict in .vimrc` after `heimdal sync` or `git pull`
 
-**Solutions:**
-
-**View conflict:**
 ```bash
-cat .vimrc
-# Look for:
+# Edit the conflicted file and remove conflict markers
+vim .vimrc
 # <<<<<<< HEAD
 # =======
-# >>>>>>> remote
-```
+# >>>>>>> origin/main
 
-**Resolve manually:**
-```bash
-vim .vimrc
-# Remove conflict markers
-# Keep desired changes
+# Mark resolved
 git add .vimrc
-git rebase --continue
+git commit
+
+# Apply
+heimdal apply
 ```
 
-**Or choose strategy:**
+**Keep local version:**
 ```bash
-# Keep local
 git checkout --ours .vimrc
 git add .vimrc
+git commit
+```
 
-# Keep remote
+**Keep remote version:**
+```bash
 git checkout --theirs .vimrc
 git add .vimrc
+git commit
 ```
 
 ### Push Rejected
 
-**Problem:** `Updates were rejected because the tip of your current branch is behind`
-
-**Solutions:**
-
-**Pull first:**
 ```bash
 git pull
 git push
-```
-
-**Rebase:**
-```bash
+# or:
 git pull --rebase
 git push
 ```
 
-**Force push (dangerous!):**
-```bash
-# Only if you're sure
-git push --force
-```
-
 ### Detached HEAD State
 
-**Problem:** `You are in 'detached HEAD' state`
-
-**Solutions:**
-
-**Create branch from current state:**
 ```bash
+# Create a branch to save your current state
 git checkout -b recovery-branch
-```
 
-**Or return to main:**
-```bash
+# Or return to main
 git checkout main
 ```
 
+---
+
 ## Secret Management
 
-### Cannot Store Secret (Linux)
+### Cannot Store Secret on Linux
 
-**Problem:** `Failed to store secret. Note: On Linux, you may need to install and run gnome-keyring`
+**Problem:** `Failed to store secret. Note: On Linux, you may need a running keyring.`
 
-**Solutions:**
-
-**Install keyring:**
 ```bash
-# Ubuntu/Debian
 sudo apt-get install gnome-keyring
-
-# Fedora
-sudo dnf install gnome-keyring
-
-# Arch
-sudo pacman -S gnome-keyring
-```
-
-**Start daemon:**
-```bash
 gnome-keyring-daemon --start
-```
-
-**Set environment variables:**
-```bash
 export $(gnome-keyring-daemon --start)
-echo "export $(gnome-keyring-daemon --start)" >> ~/.bashrc
+# Add the export to ~/.bashrc to run automatically on login
 ```
 
 ### Secret Not Found
 
-**Problem:** `Failed to retrieve secret 'api_key'`
-
-**Solutions:**
-
-**List secrets:**
 ```bash
 heimdal secret list
+heimdal secret add api_key --value "your_value"
 ```
 
-**Set if missing:**
+### macOS Prompts for Password on Every Access
+
+This is normal OS security. Click "Always Allow" in the prompt, or grant terminal access in **System Settings → Privacy & Security**.
+
+### Template Renders `{{ secrets.NAME }}` as Literal Text
+
+The secret hasn't been added on this machine:
+
 ```bash
-heimdal secret set api_key "your_value"
+heimdal secret add NAME --value "..."
+heimdal apply
 ```
 
-**Check keychain access (macOS):**
-```bash
-# Open Keychain Access app
-open "/Applications/Utilities/Keychain Access.app"
-# Search for "heimdal"
-```
-
-### Permission Denied (macOS)
-
-**Problem:** macOS prompts for password when accessing secret
-
-**Solution:**
-
-This is normal security behavior. Options:
-
-1. **Enter password** when prompted
-2. **Click "Always Allow"** to avoid future prompts
-3. **Grant terminal access** in System Preferences → Security & Privacy
+---
 
 ## Template Rendering
 
-### Undefined Variable
+### Variable Appears as Literal Text in Output
 
-**Problem:** `Template contains undefined variables: user_email`
+Undefined variables are preserved as-is. The variable is not defined for the current profile.
 
-**Solutions:**
-
-**Add variable to config:**
-```yaml
-profiles:
-  work:
-    templates:
-      variables:
-        user_email: "john@company.com"  # ← Add missing variable
-```
-
-**Or use secret:**
 ```bash
-heimdal secret set user_email "john@company.com"
-# Reference as: {{ secrets.user_email }}
+# Check what variables are available
+heimdal template variables
+
+# Preview the rendered output
+heimdal template preview <src>
 ```
 
-**Check available variables:**
+Then add the variable to the `vars:` section of the template entry in `heimdal.yaml`.
+
+### Template Not Rendered
+
+- Verify the file ends in `.tmpl`
+- Verify `src` and `dest` are listed under `templates:` in the active profile
+- Run `heimdal template list` to confirm the template is registered
+- Check that the correct profile is active: `heimdal profile current`
+
+---
+
+## State Issues
+
+### State File Location
+
+The state file is at `~/.heimdal/state.json` — it is **not** inside your dotfiles directory and should not be committed.
+
+### Stuck State Lock
+
 ```bash
-heimdal template vars
+heimdal state lock-info   # inspect the lock
+heimdal state unlock      # release a stuck lock
 ```
 
-### Template Not Rendering
+### Configuration Drift
 
-**Problem:** Template file exists but isn't rendered
+If the system has diverged from what Heimdal recorded:
 
-**Solutions:**
-
-**Check file extension:**
 ```bash
-# Must end with .tmpl
-ls -la dotfiles/
-mv .gitconfig .gitconfig.tmpl
+heimdal state check-drift
 ```
 
-**Render manually:**
+### Reset State and Reapply
+
+If state is corrupted and you need to start fresh:
+
 ```bash
-heimdal template render .gitconfig.tmpl
+# Back up first
+cp ~/.heimdal/state.json ~/.heimdal/state.json.bak
+
+# Remove state
+rm ~/.heimdal/state.json
+
+# Reapply from config
+heimdal apply --force
 ```
 
-**Check template syntax:**
-```bash
-# Verify {{ }} syntax
-cat .gitconfig.tmpl
-```
-
-## Performance Issues
-
-### Slow Apply
-
-**Problem:** `heimdal apply` takes too long
-
-**Solutions:**
-
-**Check package database cache:**
-```bash
-heimdal packages cache-info
-# If old, update
-heimdal packages update
-```
-
-**Reduce packages:**
-```yaml
-# Split large profiles
-profiles:
-  base:
-    sources:
-      - packages  # Core only
-  
-  full:
-    extends: base
-    sources:
-      - name: homebrew
-        packages: [...]  # Additional
-```
-
-**Use dry-run to diagnose:**
-```bash
-time heimdal apply --dry-run --verbose
-```
-
-### High Memory Usage
-
-**Problem:** Heimdal using too much memory
-
-**Solutions:**
-
-**Update to latest version:**
-```bash
-cargo install --force heimdal
-```
-
-**Clear package cache:**
-```bash
-heimdal packages cache-clear
-heimdal packages update
-```
+---
 
 ## Getting More Help
 
@@ -613,74 +377,19 @@ heimdal apply --verbose
 heimdal sync --verbose
 ```
 
-### Check Logs
-
-```bash
-# macOS
-tail -f ~/Library/Logs/heimdal.log
-
-# Linux
-tail -f ~/.local/share/heimdal/heimdal.log
-```
-
 ### Report Issues
 
-If you can't resolve the issue:
-
-1. **Check existing issues:** https://github.com/limistah/heimdal/issues
-2. **Create new issue** with:
-   - Heimdal version: `heimdal --version`
-   - OS and version: `uname -a`
-   - Config file (sanitized)
+1. Check [existing issues](https://github.com/limistah/heimdal/issues)
+2. Open a new issue with:
+   - `heimdal --version`
+   - OS: `uname -a`
+   - Sanitized `heimdal.yaml`
    - Full error message
    - Steps to reproduce
-
-3. **Ask in discussions:** https://github.com/limistah/heimdal/discussions
-
-## Quick Fixes
-
-### Nuclear Option - Reset Everything
-
-**⚠️  WARNING: This will delete all Heimdal state**
-
-```bash
-# Backup first!
-cp -r ~/.config/heimdal ~/.config/heimdal.backup
-cp -r ~/.dotfiles ~/.dotfiles.backup
-
-# Remove state
-rm -rf ~/.config/heimdal
-rm -rf ~/.local/share/heimdal
-
-# Re-initialize
-cd ~/.dotfiles
-heimdal wizard
-```
-
-### Force Reapply
-
-```bash
-# Remove state and reapply
-rm -rf ~/.local/share/heimdal/state
-heimdal apply --force
-```
-
-### Clear All Caches
-
-```bash
-# Package cache
-heimdal packages cache-clear
-
-# State cache
-rm -rf ~/.local/share/heimdal/cache
-
-# Reapply
-heimdal apply
-```
+3. [Ask in Discussions](https://github.com/limistah/heimdal/discussions)
 
 ## Next Steps
 
-- **[FAQ](FAQ)** - Frequently asked questions
-- **[Commands Overview](Commands-Overview)** - All commands
-- **[Quick Start](Quick-Start)** - Get started guide
-- **[GitHub Issues](https://github.com/limistah/heimdal/issues)** - Report bugs
+- [FAQ](FAQ) — Frequently asked questions
+- [Commands Overview](Commands-Overview) — All commands
+- [Quick Start](Quick-Start) — Get started guide

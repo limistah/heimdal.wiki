@@ -1,267 +1,155 @@
 # Template System
 
-Use variables and dynamic substitution to create machine-specific configurations with Heimdal's template system.
+Use variable substitution to create machine-specific configurations with Heimdal's template system.
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Why Use Templates?](#why-use-templates)
 - [Template Syntax](#template-syntax)
-- [Built-in Variables](#built-in-variables)
+- [System Variables](#system-variables)
 - [Custom Variables](#custom-variables)
 - [Creating Templates](#creating-templates)
-- [Rendering Templates](#rendering-templates)
+- [Commands](#commands)
 - [Secret Integration](#secret-integration)
 - [Best Practices](#best-practices)
+- [Troubleshooting](#troubleshooting)
 
 ## Overview
 
-Templates let you create dynamic configuration files that adapt to different machines and environments.
+Templates let you write a single config file and render it differently on each machine.
 
 **Without Templates:**
 ```bash
-# .gitconfig (hardcoded)
+# .gitconfig on personal machine
 [user]
-    name = John Doe
     email = john@personal.com
 
-# Different file for work machine
-# .gitconfig.work (hardcoded)
+# .gitconfig on work machine (a separate file to maintain)
 [user]
-    name = John Doe
     email = john@company.com
 ```
 
 **With Templates:**
 ```bash
-# .gitconfig.tmpl (one template, many outputs)
+# .gitconfig.tmpl (one file, multiple outputs)
 [user]
-    name = {{ user_name }}
-    email = {{ user_email }}
+    email = {{ email }}
 ```
 
-Heimdal renders the template with machine-specific variables:
-- Personal machine → `john@personal.com`
-- Work machine → `john@company.com`
-
-## Why Use Templates?
-
-### Problem: Hardcoded Values
-
-Your configs need different values on different machines:
-
-- **Email addresses** - Personal vs work
-- **Paths** - Different home directories, storage locations
-- **API endpoints** - Development vs production
-- **Credentials** - Different API keys per environment
-
-Managing this requires:
-- ❌ Multiple copies of the same config
-- ❌ Manual editing on each machine
-- ❌ Risk of committing secrets to Git
-
-### Solution: Templates + Variables
-
-Templates provide:
-- ✅ **One template** generates many configs
-- ✅ **Machine-specific values** injected at render time
-- ✅ **No secrets in Git** - Use Heimdal's secret management
-- ✅ **Automatic updates** when variables change
+Define `email` in `vars:` per profile, and Heimdal renders the correct output on each machine.
 
 ## Template Syntax
 
-Heimdal uses simple `{{ variable }}` syntax for substitution.
-
-### Basic Substitution
+Heimdal uses `{{ variable }}` for substitution:
 
 ```
 Hello, {{ name }}!
 ```
 
-Variables:
-```yaml
-name: John
+Whitespace around the variable name is ignored:
+```
+{{name}} == {{ name }} == {{  name  }}
 ```
 
-Output:
-```
-Hello, John!
-```
+### Undefined Variables
 
-### Multiple Variables
+Undefined variables are **preserved as-is** in the output rather than producing an error:
 
 ```
-Name: {{ name }}
-Email: {{ email }}
-Location: {{ city }}, {{ country }}
+API_URL={{ api_url }}
+# If api_url is not defined, the output is literally: API_URL={{ api_url }}
 ```
 
-Variables:
-```yaml
-name: John Doe
-email: john@example.com
-city: San Francisco
-country: USA
-```
+This means you can preview templates before all variables are configured without breaking the render.
 
-Output:
-```
-Name: John Doe
-Email: john@example.com
-Location: San Francisco, USA
-```
+### Limitations
 
-### Whitespace Handling
+Heimdal's template system is intentionally simple — variable substitution only:
 
-Whitespace around variables is ignored:
+- No conditionals (`{% if %}`)
+- No loops (`{% for %}`)
+- No filters (`{{ name | upper }}`)
 
-```
-{{name}}          → John
-{{ name }}        → John
-{{  name  }}      → John
-```
+For complex logic, use profile inheritance, conditional dotfiles, or hooks instead.
 
-### Important Limitations
+## System Variables
 
-Heimdal's template system is **intentionally simple**:
-
-- ✅ Variable substitution only: `{{ variable }}`
-- ❌ No conditionals: `{% if %}`
-- ❌ No loops: `{% for %}`
-- ❌ No filters: `{{ name | upper }}`
-- ❌ No nested objects: `{{ user.email }}`
-
-**Rationale:** Keep templates simple and predictable. For complex logic, use profile inheritance or conditional hooks instead.
-
-## Built-in Variables
-
-Heimdal provides system variables automatically:
-
-### System Information
+Heimdal provides these variables automatically in every template:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `{{ os }}` | Operating system | `linux`, `macos`, `windows` |
-| `{{ arch }}` | CPU architecture | `x86_64`, `aarch64`, `arm` |
-| `{{ family }}` | OS family | `unix`, `windows` |
-| `{{ hostname }}` | Machine hostname | `work-laptop-2023` |
-
-### User Information
-
-| Variable | Description | Example |
-|----------|-------------|---------|
+| `{{ os }}` | Operating system | `macos`, `linux` |
+| `{{ hostname }}` | Machine hostname | `work-laptop-2024` |
 | `{{ user }}` | Current username | `john` |
-| `{{ home }}` | Home directory | `/home/john`, `/Users/john` |
-
-### Example Usage
-
-```gitconfig
-# .gitconfig.tmpl
-[user]
-    name = {{ user }}
-
-[core]
-    # Different editor per OS
-    editor = {{ editor }}
-
-[commit]
-    # Include hostname in commits
-    template = ~/.gitmessage-{{ hostname }}
-```
-
-Variables (set per machine):
-```yaml
-# Personal Mac
-editor: nvim
-
-# Work Linux
-editor: vim
-```
+| `{{ home }}` | Home directory path | `/Users/john` |
+| `{{ env.VAR }}` | Environment variable `VAR` | `{{ env.EDITOR }}` |
+| `{{ secrets.NAME }}` | Secret from OS keychain | `{{ secrets.github_token }}` |
 
 ## Custom Variables
 
-Define your own variables in `heimdal.yaml`.
-
-### Global Variables
-
-Available to all profiles:
-
-```yaml
-heimdal:
-  version: "1.0"
-
-# Global template variables
-templates:
-  variables:
-    company: "Acme Corp"
-    timezone: "America/Los_Angeles"
-    editor: "nvim"
-```
-
-### Profile-Specific Variables
-
-Override per profile:
+Define custom variables in the `vars:` map of each template entry in `heimdal.yaml`:
 
 ```yaml
 profiles:
-  work:
+  default:
     templates:
-      variables:
-        user_name: "John Doe"
-        user_email: "john.doe@company.com"
-        git_signing_key: "ABC123"
-  
-  personal:
-    templates:
-      variables:
-        user_name: "John"
-        user_email: "john@personal.com"
-        git_signing_key: "XYZ789"
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "My Name"
+          email: "me@example.com"
+          editor: "vim"
 ```
 
-### Variable Priority
+Variables are scoped to the template entry — different templates can have different `vars`.
 
-Variables are merged with priority:
+### Per-Profile Variables
 
-1. **Profile variables** (highest priority)
-2. **Config variables**
-3. **System variables** (lowest priority)
+Use profile inheritance to vary variables per machine:
 
 ```yaml
-# If these all define "email":
-# System: user@localhost
-# Config: user@config.com
-# Profile: user@work.com
+profiles:
+  default:
+    templates:
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "My Name"
+          email: "me@personal.com"
+          editor: "vim"
 
-# Result: user@work.com (profile wins)
+  work:
+    extends: default
+    templates:
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "My Name"
+          email: "me@company.com"
+          editor: "nvim"
 ```
+
+When `work` extends `default`, the template entries are **unioned**. If the same `src`/`dest` pair appears in both, the child's version wins for that entry.
 
 ## Creating Templates
 
-Templates are regular files with `.tmpl` extension.
+### File Naming Convention
 
-### Template File Naming
+Template files use a `.tmpl` extension. When rendered, the output file drops the `.tmpl` suffix:
 
 ```
-filename.extension.tmpl → filename.extension
+.gitconfig.tmpl    →   .gitconfig
+.zshrc.tmpl        →   .zshrc
+.ssh/config.tmpl   →   .ssh/config
 ```
 
-Examples:
-```
-.gitconfig.tmpl      → .gitconfig
-.zshrc.tmpl          → .zshrc
-config.yaml.tmpl     → config.yaml
-.ssh/config.tmpl     → .ssh/config
-```
+### Example: Git Config
 
-### Template Example: Git Config
-
-**File: `.gitconfig.tmpl`**
-
+**`.gitconfig.tmpl`:**
 ```gitconfig
 [user]
-    name = {{ user_name }}
-    email = {{ user_email }}
+    name = {{ name }}
+    email = {{ email }}
     signingkey = {{ git_signing_key }}
 
 [core]
@@ -269,26 +157,23 @@ config.yaml.tmpl     → config.yaml
 
 [commit]
     gpgsign = true
-
-[url "git@github.com:"]
-    insteadOf = https://github.com/
 ```
 
-**Variables:**
-
+**`heimdal.yaml`:**
 ```yaml
 profiles:
   work:
     templates:
-      variables:
-        user_name: "John Doe"
-        user_email: "john@company.com"
-        git_signing_key: "ABC123"
-        editor: "vim"
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "John Doe"
+          email: "john@company.com"
+          git_signing_key: "ABC123"
+          editor: "nvim"
 ```
 
-**Output: `.gitconfig`**
-
+**Rendered `.gitconfig`:**
 ```gitconfig
 [user]
     name = John Doe
@@ -296,500 +181,210 @@ profiles:
     signingkey = ABC123
 
 [core]
-    editor = vim
+    editor = nvim
 
 [commit]
     gpgsign = true
-
-[url "git@github.com:"]
-    insteadOf = https://github.com/
 ```
 
-### Template Example: SSH Config
+### Example: SSH Config
 
-**File: `.ssh/config.tmpl`**
-
-```sshconfig
-# Generated by Heimdal for {{ hostname }}
+**`.ssh/config.tmpl`:**
+```
+# Generated for {{ hostname }}
 
 Host github.com
     User git
-    HostName github.com
     IdentityFile ~/.ssh/{{ github_key }}
 
 Host work-server
     HostName {{ work_server_host }}
     User {{ work_server_user }}
     Port {{ work_server_port }}
-    IdentityFile ~/.ssh/{{ work_key }}
 ```
 
-**Variables:**
-
+**`heimdal.yaml`:**
 ```yaml
 profiles:
   work:
     templates:
-      variables:
-        github_key: "id_ed25519_github"
-        work_server_host: "server.company.com"
-        work_server_user: "jdoe"
-        work_server_port: "2222"
-        work_key: "id_ed25519_work"
+      - src: .ssh/config.tmpl
+        dest: ~/.ssh/config
+        vars:
+          github_key: id_ed25519_github
+          work_server_host: server.company.com
+          work_server_user: jdoe
+          work_server_port: "2222"
 ```
 
-### Template Example: Environment Variables
+### Example: Environment File with Secrets
 
-**File: `.env.tmpl`**
-
+**`.env.tmpl`:**
 ```bash
-# Environment for {{ hostname }}
-
-# API Configuration
+# Machine: {{ hostname }}
 API_URL={{ api_url }}
-API_KEY={{ secrets.api_key }}
-
-# Database
+GITHUB_TOKEN={{ secrets.github_token }}
 DB_HOST={{ db_host }}
-DB_NAME={{ db_name }}
 DB_USER={{ user }}
-
-# Paths
-PROJECT_DIR={{ home }}/projects
-LOG_DIR={{ home }}/logs
+DB_PASSWORD={{ secrets.db_password }}
 ```
 
-**Variables:**
-
+**`heimdal.yaml`:**
 ```yaml
 profiles:
-  development:
+  work:
     templates:
-      variables:
-        api_url: "http://localhost:3000"
-        db_host: "localhost"
-        db_name: "dev_db"
-  
-  production:
-    templates:
-      variables:
-        api_url: "https://api.company.com"
-        db_host: "prod-db.company.com"
-        db_name: "prod_db"
+      - src: .env.tmpl
+        dest: ~/.env
+        vars:
+          api_url: https://api.company.com
+          db_host: prod-db.company.com
 ```
 
-## Rendering Templates
+Secrets (`github_token`, `db_password`) are retrieved from the OS keychain at render time. They are never in the config file.
 
-### Automatic Rendering
+## Commands
 
-Templates are rendered automatically during `heimdal apply`:
+### `heimdal template preview`
+
+Preview a rendered template without writing it to disk:
 
 ```bash
-heimdal apply
+heimdal template preview .gitconfig.tmpl
+
+# Use a specific profile for variable resolution
+heimdal template preview .gitconfig.tmpl --profile work
 ```
 
-Heimdal will:
-1. Find all `.tmpl` files in dotfiles directory
-2. Substitute variables
-3. Write output files (without `.tmpl` extension)
-4. Symlink output files to target locations
+### `heimdal template list`
 
-### Manual Rendering
-
-Render templates without applying:
+List all templates defined in the current profile:
 
 ```bash
-# Render all templates
-heimdal template render
-
-# Render specific template
-heimdal template render .gitconfig.tmpl
-
-# Preview without writing
-heimdal template render --dry-run
+heimdal template list
 ```
 
-### Validate Templates
+### `heimdal template variables`
 
-Check for undefined variables:
+Show all variables available for template rendering (system variables + profile vars):
 
 ```bash
-# Validate all templates
-heimdal template validate
+heimdal template variables
 
-# Validate specific template
-heimdal template validate .gitconfig.tmpl
+# For a specific profile
+heimdal template variables --profile work
 ```
 
-Output:
-```
-✓ .gitconfig.tmpl - All variables defined
-⚠ .ssh/config.tmpl - Missing variables: work_server_host, work_key
-```
+### Templates During Apply
 
-### List Template Variables
-
-See all available variables:
+Templates are automatically rendered as part of `heimdal apply`:
 
 ```bash
-heimdal template vars
-```
-
-Output:
-```
-System Variables:
-  os: macos
-  arch: aarch64
-  user: john
-  home: /Users/john
-  hostname: work-laptop-2023
-
-Config Variables:
-  company: Acme Corp
-  timezone: America/Los_Angeles
-
-Profile Variables (work):
-  user_name: John Doe
-  user_email: john@company.com
-  git_signing_key: ABC123
+heimdal apply           # renders all templates, creates symlinks, installs packages
+heimdal apply --dry-run # shows what would be rendered without writing anything
 ```
 
 ## Secret Integration
 
-Heimdal integrates templates with its secret management system.
-
-### Store Secrets
+Secrets stored via `heimdal secret add` are available in templates as `{{ secrets.NAME }}`:
 
 ```bash
-# Store secret in OS keychain
-heimdal secret set github_token "ghp_..."
-heimdal secret set api_key "sk-..."
+# Store the secret
+heimdal secret add github_token --value "ghp_..."
 ```
 
-### Use Secrets in Templates
-
-Secrets are available with `secrets.` prefix:
-
-**Template: `.env.tmpl`**
-
-```bash
-# API Keys
+```
+# In .env.tmpl
 GITHUB_TOKEN={{ secrets.github_token }}
-API_KEY={{ secrets.api_key }}
-
-# Public values
-API_URL={{ api_url }}
-DB_HOST={{ db_host }}
 ```
 
-**Benefits:**
-- ✅ Secrets stored in OS keychain (macOS Keychain, Linux Secret Service)
-- ✅ Never committed to Git
-- ✅ Encrypted at rest
-- ✅ Available across profiles
+The secret value is fetched from the OS keychain at render time and is never stored in `heimdal.yaml` or in Git.
 
-See [Secret Management](Secret-Management) for details.
+See [Secret Management](Secret-Management) for details on storing and managing secrets.
 
 ## Best Practices
 
-### 1. Keep Templates in Git, Not Output Files
+### Keep Templates in Git, Not Rendered Output
 
-**Dotfiles structure:**
-```
-~/.dotfiles/
-├── .gitconfig.tmpl     ✅ Commit this
-├── .gitconfig          ❌ Don't commit (generated)
-├── .ssh/config.tmpl    ✅ Commit this
-└── .ssh/config         ❌ Don't commit (generated)
-```
+Rendered files should not be committed, especially if they contain secret values:
 
-**.gitignore:**
 ```gitignore
-# Ignore generated files
+# .gitignore in your dotfiles repo
 .gitconfig
 .ssh/config
 .env
+.aws/credentials
 ```
 
-### 2. Use Descriptive Variable Names
-
-```yaml
-# ❌ Bad: Unclear
-templates:
-  variables:
-    e: "john@example.com"
-    k: "ABC123"
-
-# ✅ Good: Clear
-templates:
-  variables:
-    user_email: "john@example.com"
-    git_signing_key: "ABC123"
-```
-
-### 3. Group Related Variables
-
-```yaml
-profiles:
-  work:
-    templates:
-      variables:
-        # Git configuration
-        user_name: "John Doe"
-        user_email: "john@company.com"
-        git_signing_key: "ABC123"
-        
-        # SSH configuration
-        work_server_host: "server.company.com"
-        work_server_user: "jdoe"
-        
-        # Database configuration
-        db_host: "prod-db.company.com"
-        db_name: "prod_db"
-```
-
-### 4. Validate Before Committing
+### Use System Variables for Machine-Specific Logic
 
 ```bash
-# Check templates before committing
-heimdal template validate
-
-# Render dry-run to preview
-heimdal template render --dry-run
+# In a template
+# Generated on {{ hostname }} ({{ os }}) for {{ user }}
 ```
 
-### 5. Document Required Variables
+This makes it easy to know which machine generated a file.
 
-Add comments to templates:
+### Use `{{ env.VAR }}` for External Configuration
 
-```gitconfig
-# .gitconfig.tmpl
-# Required variables:
-# - user_name: Full name for commits
-# - user_email: Email for commits
-# - git_signing_key: GPG key ID
-# - editor: Preferred text editor
-
-[user]
-    name = {{ user_name }}
-    email = {{ user_email }}
-    signingkey = {{ git_signing_key }}
-
-[core]
-    editor = {{ editor }}
+```bash
+# Reference environment variables (e.g., set in ~/.profile)
+EDITOR={{ env.EDITOR }}
 ```
 
-### 6. Use Secrets for Sensitive Data
+### Validate Before Committing
+
+```bash
+heimdal template preview .gitconfig.tmpl
+heimdal apply --dry-run
+```
+
+### Never Put Secret Values in `vars:`
 
 ```yaml
-# ❌ Bad: Secret in config
-templates:
-  variables:
-    api_key: "sk-1234567890"
+# BAD — secret in plaintext YAML
+vars:
+  api_key: "sk-1234567890"
 
-# ✅ Good: Secret in keychain
-# Store with: heimdal secret set api_key "sk-1234567890"
-# Reference in template: {{ secrets.api_key }}
-```
-
-## Common Patterns
-
-### Pattern 1: Environment-Specific Config
-
-```yaml
-profiles:
-  development:
-    templates:
-      variables:
-        env: "development"
-        api_url: "http://localhost:3000"
-        debug: "true"
-  
-  production:
-    templates:
-      variables:
-        env: "production"
-        api_url: "https://api.company.com"
-        debug: "false"
-```
-
-### Pattern 2: Machine-Specific Paths
-
-```yaml
-profiles:
-  work-mac:
-    templates:
-      variables:
-        projects_dir: "/Users/john/Work"
-        backup_dir: "/Volumes/Backup"
-  
-  personal-linux:
-    templates:
-      variables:
-        projects_dir: "/home/john/projects"
-        backup_dir: "/mnt/backup"
-```
-
-### Pattern 3: Multi-Account Git
-
-```yaml
-profiles:
-  work:
-    templates:
-      variables:
-        user_name: "John Doe"
-        user_email: "john.doe@company.com"
-        github_user: "jdoe-company"
-  
-  personal:
-    templates:
-      variables:
-        user_name: "John"
-        user_email: "john@personal.com"
-        github_user: "johndoe"
-```
-
-**Template: `.gitconfig.tmpl`**
-
-```gitconfig
-[user]
-    name = {{ user_name }}
-    email = {{ user_email }}
-
-[github]
-    user = {{ github_user }}
+# GOOD — store in keychain, reference in template
+# heimdal secret add api_key --value "sk-1234567890"
+# In template: {{ secrets.api_key }}
 ```
 
 ## Troubleshooting
 
-### Undefined Variables
+### Variable Appears as Literal Text in Output
 
-**Problem:** Template has variables that aren't defined
+If the output contains `{{ api_url }}` instead of the value, the variable is not defined. Check:
 
-**Solution:**
 ```bash
-# Find missing variables
-heimdal template validate .gitconfig.tmpl
+# See all available variables for the active profile
+heimdal template variables
 
-# Output shows:
-# ⚠ Missing variables: user_email, git_signing_key
-
-# Add to config
+# Preview the rendered output
+heimdal template preview <src>
 ```
 
-```yaml
-profiles:
-  work:
-    templates:
-      variables:
-        user_email: "john@company.com"
-        git_signing_key: "ABC123"
-```
+Then add the variable to the `vars:` section of the template entry in `heimdal.yaml`.
 
-### Template Not Rendering
+### Template Not Rendered
 
-**Problem:** Template file exists but isn't rendered
+- Verify the file ends in `.tmpl`
+- Verify the `src` and `dest` paths are listed under `templates:` in the active profile
+- Run `heimdal template list` to confirm the template is registered
 
-**Solution:**
+### Wrong Variable Value
+
+Check which profile is active and which variables it defines:
+
 ```bash
-# Check file extension
-ls -la dotfiles/
-
-# Must end with .tmpl
-mv .gitconfig .gitconfig.tmpl
-
-# Render manually
-heimdal template render .gitconfig.tmpl
-```
-
-### Wrong Variable Values
-
-**Problem:** Template uses wrong values
-
-**Solution:**
-```bash
-# Check variable priority
-heimdal template vars
-
-# Profile variables override config variables
-# Ensure the right profile is active
 heimdal profile current
+heimdal template variables --profile <name>
 ```
 
 ## Next Steps
 
-- **[Secret Management](Secret-Management)** - Store secrets securely
-- **[Profile System](Profile-System)** - Manage multiple configurations
-- **[Configuration](Configuration)** - Full configuration reference
-- **[Dotfile Management](Dotfile-Management)** - Manage dotfiles
-
-## Related Commands
-
-```bash
-# Template operations
-heimdal template render              # Render all templates
-heimdal template render <file>       # Render specific template
-heimdal template validate            # Check for missing variables
-heimdal template vars                # List available variables
-
-# Secret management
-heimdal secret set <key> <value>     # Store secret
-heimdal secret get <key>             # Retrieve secret
-heimdal secret list                  # List secrets
-
-# Apply with templates
-heimdal apply                        # Render templates and apply
-heimdal apply --dry-run              # Preview changes
-```
-
-## Examples
-
-### Complete Example: Multi-Environment Setup
-
-**Directory structure:**
-```
-~/.dotfiles/
-├── heimdal.yaml
-├── .gitconfig.tmpl
-├── .ssh/config.tmpl
-└── .env.tmpl
-```
-
-**heimdal.yaml:**
-```yaml
-heimdal:
-  version: "1.0"
-  repo: "git@github.com:user/dotfiles.git"
-
-profiles:
-  work:
-    templates:
-      variables:
-        user_name: "John Doe"
-        user_email: "john@company.com"
-        git_signing_key: "ABC123"
-        ssh_key: "id_ed25519_work"
-        api_url: "https://api.company.com"
-  
-  personal:
-    templates:
-      variables:
-        user_name: "John"
-        user_email: "john@personal.com"
-        git_signing_key: "XYZ789"
-        ssh_key: "id_ed25519_personal"
-        api_url: "http://localhost:3000"
-```
-
-**Apply:**
-```bash
-# Work machine
-heimdal profile switch work
-heimdal apply
-
-# Personal machine
-heimdal profile switch personal
-heimdal apply
-```
-
-Result: Same templates, different outputs per machine.
+- [Secret Management](Secret-Management) - Store secrets securely
+- [Profile System](Profile-System) - Manage multiple configurations
+- [Dotfile Management](Dotfile-Management) - Manage dotfiles
+- [Configuration](Configuration) - Full configuration reference

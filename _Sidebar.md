@@ -6,8 +6,8 @@
 
 ## User Guides
 
-- [Package Management](Package-Management)
 - [Configuration](Configuration)
+- [Package Management](Package-Management)
 - [Dotfile Management](Dotfile-Management)
 - [Profile System](Profile-System)
 - [Template System](Template-System)
@@ -18,7 +18,7 @@
 
 - [Commands Overview](Commands-Overview)
 
-## Advanced
+## Help
 
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)

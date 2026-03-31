@@ -1,13 +1,12 @@
 # Quick Start
 
-Get started with Heimdal in 2 minutes! This guide will walk you through setting up Heimdal for the first time.
+Get started with Heimdal. This guide walks you through initial setup for the three most common scenarios.
 
 ## Prerequisites
 
 Make sure Heimdal is installed. If not, see the [Installation Guide](Installation).
 
 ```bash
-# Verify installation
 heimdal --version
 ```
 
@@ -15,15 +14,13 @@ heimdal --version
 
 Choose the path that matches your situation:
 
-1. **[New to dotfiles?](#path-1-start-fresh)** - Start from scratch
-2. **[Have existing dotfiles?](#path-2-import-existing-dotfiles)** - Import from Stow, dotbot, chezmoi, etc.
-3. **[Have Heimdal already?](#path-3-clone-to-new-machine)** - Clone to a new machine
+1. **[New to dotfiles?](#path-1-start-fresh)** — Start from scratch
+2. **[Have existing dotfiles?](#path-2-import-existing-dotfiles)** — Import from Stow, dotbot, chezmoi, yadm, or homesick
+3. **[Have Heimdal already?](#path-3-clone-to-a-new-machine)** — Set up on a new machine from your existing repo
 
 ---
 
 ## Path 1: Start Fresh
-
-Perfect if you're new to dotfile management or starting from scratch.
 
 ### Step 1: Run the Wizard
 
@@ -33,9 +30,7 @@ heimdal wizard
 
 ### Step 2: Follow the Interactive Prompts
 
-The wizard will guide you through:
-
-**1. Setup Type Selection**
+**1. Setup type:**
 ```
 ? What would you like to do?
   > Start fresh
@@ -43,61 +38,32 @@ The wizard will guide you through:
     Clone existing Heimdal repository
 ```
 
-**2. Profile Name**
-```
-? What should we name this profile? (work-mac)
-```
-- Auto-generated based on hostname and OS
-- You can customize it
+**2. Profile name** — auto-suggested from hostname/OS, can be customized.
 
-**3. Dotfile Scanning**
-```
-Scanning for dotfiles...
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% (234 files)
+**3. Dotfile selection** — the wizard scans for dotfiles and lets you pick which to track.
 
-Found 234 dotfiles. Select which to track:
-[x] .bashrc
-[x] .zshrc
-[x] .vimrc
-[ ] .DS_Store (ignored)
+**4. Git setup (optional):**
 ```
-- Uses interactive multi-select
-- Pre-ignores common files (.git, .DS_Store, etc.)
-
-**4. Package Configuration**
-```
-? Which packages should be tracked in this profile?
-  (You can edit heimdal.yaml directly to add more later)
-```
-- Packages are defined as YAML lists per package manager in `heimdal.yaml`
-- Add packages to the `packages:` section under your profile after setup
-
-**5. Git Setup** (Optional)
-```
-? Set up Git sync?
-  > Yes
-    No
-
-? Git remote URL? (https://github.com/yourusername/dotfiles.git)
+? Set up Git sync? > Yes / No
+? Git remote URL? (git@github.com:yourusername/dotfiles.git)
 ```
 
 ### Step 3: Review Generated Configuration
 
-The wizard creates `~/.dotfiles/heimdal.yaml`:
+The wizard creates `heimdal.yaml` in your dotfiles directory:
 
 ```yaml
 heimdal:
   version: "1"
-  repo: "git@github.com:yourusername/dotfiles.git"  # if you configured git sync
+  repo: "git@github.com:yourusername/dotfiles.git"
 
 profiles:
   work-mac:
     packages:
-      homebrew: [git, vim, tmux, fzf, ripgrep, neovim]
+      homebrew: [git, vim, tmux]
     dotfiles:
       - .vimrc
       - .zshrc
-      - .tmux.conf
 ```
 
 ### Step 4: Apply Configuration
@@ -107,138 +73,89 @@ cd ~/.dotfiles
 heimdal apply
 ```
 
+This installs packages, creates symlinks, and renders any templates.
+
 ### Step 5: Validate
 
 ```bash
 heimdal validate
 ```
 
-**What this does:**
-- Creates symlinks for your dotfiles
-- Installs missing packages
-- Sets up Git repository (if configured)
-
-### Done! 🎉
-
-Your dotfiles are now managed by Heimdal.
+**Done.** Your dotfiles are now managed by Heimdal.
 
 **Next steps:**
-- [Manage packages →](Package-Management)
-- [Add more profiles →](Profile-System)
-- [Use templates →](Template-System)
+- [Manage packages](Package-Management)
+- [Add profiles](Profile-System)
+- [Use templates](Template-System)
 
 ---
 
 ## Path 2: Import Existing Dotfiles
 
-Perfect if you already have dotfiles managed by another tool.
-
 ### Supported Tools
 
-Heimdal can automatically import from:
-- **GNU Stow** - Detects `.stowrc` and directory structure
-- **dotbot** - Parses `install.conf.yaml`
-- **chezmoi** - Parses chezmoi naming conventions
-- **yadm** - Imports yadm tracked files
-- **homesick** - Converts castle structures
-- **Manual setups** - Smart scanning and detection
+Heimdal auto-detects the source tool from marker files:
 
-### Step 1: Preview Import
+| Marker file | Detected tool |
+|-------------|--------------|
+| `.stowrc` | GNU Stow |
+| `install.conf.yaml` | dotbot |
+| `.chezmoiroot` | chezmoi |
+| `.yadm/` directory | yadm |
+| `home/` castle structure | homesick |
 
-First, preview what will be imported without making changes:
+### Step 1: Preview the Import
+
+See what would be imported without making changes:
 
 ```bash
 heimdal import --path ~/.dotfiles --preview
 ```
 
-**Example output:**
-```
-Analyzing ~/.dotfiles...
-Detected: GNU Stow
-
-Preview of changes:
-  
-Files to import:
-  ✓ bash/.bashrc → ~/.bashrc
-  ✓ vim/.vimrc → ~/.vimrc
-  ✓ tmux/.tmux.conf → ~/.tmux.conf
-  
-Packages detected:
-  - git
-  - vim
-  - tmux
-  
-Configuration:
-  - Stow compatibility: enabled
-  - Backup strategy: backup existing files
-```
-
-### Step 2: Import with Wizard
+### Step 2: Import
 
 ```bash
-heimdal wizard
+# Auto-detect source tool
+heimdal import --path ~/.dotfiles
+
+# Force a specific tool
+heimdal import --path ~/.dotfiles --from stow
+heimdal import --path ~/.dotfiles --from dotbot
+heimdal import --path ~/.dotfiles --from chezmoi
+heimdal import --path ~/.dotfiles --from yadm
+heimdal import --path ~/.dotfiles --from homesick
 ```
 
-Select "Import existing dotfiles":
+Heimdal generates a `heimdal.yaml` alongside your existing configuration.
 
-```
-? What would you like to do?
-    Start fresh
-  > Import existing dotfiles
-    Clone existing Heimdal repository
-
-? Where are your dotfiles? (~/.dotfiles)
-> ~/.dotfiles
-
-Analyzing directory structure...
-✓ Detected GNU Stow setup
-
-? Conflict resolution strategy?
-  > Backup - Create backups of existing files
-    Overwrite - Replace existing files
-    Skip - Keep existing files
-    Ask - Prompt for each conflict
-```
-
-### Step 3: Review and Confirm
-
-The wizard will show you what will change and ask for confirmation.
-
-### Step 4: Apply
+### Step 3: Apply
 
 ```bash
 heimdal apply
 ```
 
-### Maintaining Compatibility
+### Import Doesn't Detect My Tool
 
-Heimdal maintains compatibility with your original tool:
+Manually specify with `--from`:
 
-**For Stow users:**
-- `.stowrc` is preserved
-- Stow directory structure maintained
-- You can still use `stow` commands
-
-**For dotbot users:**
-- Original `install.conf.yaml` preserved
-- Heimdal config generated alongside it
+```bash
+heimdal import --path ~/.dotfiles --from stow
+```
 
 ---
 
-## Path 3: Clone to New Machine
+## Path 3: Clone to a New Machine
 
-Perfect if you already have Heimdal set up and want to use it on a new machine.
-
-### Step 1: Initialize with your repository
+### Step 1: Initialize with Your Repository
 
 ```bash
 heimdal init --repo git@github.com:yourusername/dotfiles.git --profile personal
 ```
 
-Or clone manually and then select your profile:
+This clones the repository and activates the specified profile. Or clone manually:
 
 ```bash
-git clone https://github.com/yourusername/dotfiles.git ~/.dotfiles
+git clone git@github.com:yourusername/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 heimdal profile switch personal
 ```
@@ -249,43 +166,33 @@ heimdal profile switch personal
 heimdal apply
 ```
 
-### Step 3: Validate
+This installs packages, creates symlinks, and renders templates.
+
+### Step 3: Set Machine-Specific Secrets
+
+Secrets are per-machine and must be set on each new machine:
 
 ```bash
-heimdal validate
+heimdal secret add github_token --value "ghp_..."
+heimdal secret add api_key
+# Enter value: [hidden prompt]
 ```
 
-**What this does:**
-- Installs all packages defined in the profile
-- Creates symlinks for dotfiles
-- Applies templates with machine-specific variables
-- Syncs secrets from keychain (if configured)
+Re-apply to render templates that use the secrets:
 
-### Step 5: Verify
+```bash
+heimdal apply
+```
+
+### Step 4: Verify
 
 ```bash
 heimdal status
 ```
 
-**Output:**
-```
-Profile: personal
-Status: ✓ Applied
-Last sync: 2 minutes ago
-
-Packages: 15 installed, 0 outdated
-Dotfiles: 23 symlinked, 0 conflicts
-```
-
-### Done! 🎉
-
-Your environment is now configured.
-
 ---
 
-## Common First Commands
-
-After setup, here are the most common things you'll do:
+## Common Commands After Setup
 
 ### Check Status
 
@@ -293,37 +200,32 @@ After setup, here are the most common things you'll do:
 heimdal status
 ```
 
-### Install a Package
+### Add a Package
 
 ```bash
 heimdal packages search neovim
-heimdal packages install neovim
+heimdal packages add neovim --manager homebrew
 ```
 
 ### Add a Dotfile
 
 ```bash
-# 1. Add file to your dotfiles directory
-cp ~/.zshrc ~/.dotfiles/zsh/.zshrc
-
-# 2. Remove original (Heimdal will symlink it)
+# Move the file into your dotfiles directory
+cp ~/.zshrc ~/.dotfiles/.zshrc
 rm ~/.zshrc
 
-# 3. Apply to create symlink
+# Apply to create the symlink
 heimdal apply
 ```
 
-### Sync Changes
+### Sync Across Machines
 
 ```bash
-# Pull changes from remote
-heimdal sync pull
-
-# Push local changes
-heimdal sync push
-
-# Or just sync (pull + push)
+# Pull remote changes and apply
 heimdal sync
+
+# Commit local changes and push
+heimdal commit -m "Update vim config" --push
 ```
 
 ### Switch Profiles
@@ -341,36 +243,11 @@ heimdal apply --dry-run
 
 ---
 
-## What's Next?
-
-Now that Heimdal is set up, explore these features:
-
-### Essential Guides
-- [Package Management](Package-Management) - Search, install, and manage packages
-- [Dotfile Management](Dotfile-Management) - Add and organize dotfiles
-- [Profile System](Profile-System) - Create profiles for different machines
-- [Git Sync](Git-Sync) - Keep configurations in sync
-
-### Advanced Features
-- [Template System](Template-System) - Use variables in configs
-- [Secret Management](Secret-Management) - Store secrets securely
-- [Hooks System](Hooks-System) - Run scripts on events
-- [Configuration Reference](Configuration) - Complete config documentation
-
-### Getting Help
-- [Troubleshooting](Troubleshooting) - Common issues and solutions
-- [CLI Reference](CLI-Reference) - All commands documented
-- [GitHub Discussions](https://github.com/limistah/heimdal/discussions) - Ask questions
-
----
-
-## Example Workflow
-
-Here's a typical workflow after initial setup:
+## Typical Workflow
 
 ```bash
-# 1. Make changes to your dotfiles
-vim ~/.dotfiles/vim/.vimrc
+# 1. Make changes to dotfiles
+vim ~/.dotfiles/.vimrc
 
 # 2. Preview changes
 heimdal apply --dry-run
@@ -378,17 +255,11 @@ heimdal apply --dry-run
 # 3. Apply changes
 heimdal apply
 
-# 4. Test that everything works
+# 4. Test
 source ~/.zshrc
 
 # 5. Commit and push
-cd ~/.dotfiles
-git add .
-git commit -m "Update vim config"
-git push
-
-# OR use Heimdal's sync
-heimdal sync
+heimdal commit -m "Update vim config" --push
 ```
 
 ---
@@ -397,55 +268,34 @@ heimdal sync
 
 ### Wizard exits with error
 
-**Check heimdal version:**
 ```bash
+# Check version
 heimdal --version
-```
 
-**Check permissions:**
-```bash
+# Check permissions on dotfiles directory
 ls -la ~/.dotfiles
 ```
 
-### Import doesn't detect my tool
+### Conflicts During Apply
 
-**Manually specify:**
 ```bash
-heimdal import --path ~/.dotfiles --format stow
+# Backup conflicting files and proceed
+heimdal apply --backup
+
+# Or force-overwrite
+heimdal apply --force
 ```
 
-**Supported formats:**
-- `stow`
-- `dotbot`
-- `chezmoi`
-- `yadm`
-- `homesick`
+### Import Doesn't Detect My Tool
 
-### Conflicts during apply
-
-**View conflicts:**
 ```bash
-heimdal status --verbose
-```
-
-**Resolve manually:**
-```bash
-# Backup conflicting file
-mv ~/.bashrc ~/.bashrc.backup
-
-# Re-apply
-heimdal apply
-```
-
-**Or use conflict resolution:**
-```bash
-heimdal apply --conflict backup
+heimdal import --path ~/.dotfiles --from stow   # or dotbot, chezmoi, yadm, homesick
 ```
 
 ---
 
-**Setup complete?** → [Learn about Package Management](Package-Management)
+**Setup complete?** [Learn about Package Management](Package-Management)
 
-**Having issues?** → [Troubleshooting Guide](Troubleshooting)
+**Having issues?** [Troubleshooting Guide](Troubleshooting)
 
-**Want more control?** → [Configuration Reference](Configuration)
+**Want more control?** [Configuration Reference](Configuration)

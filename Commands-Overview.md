@@ -5,468 +5,489 @@ Complete reference of all Heimdal CLI commands.
 ## Table of Contents
 
 - [Command Categories](#command-categories)
-- [Getting Started](#getting-started)
+- [Setup Commands](#setup-commands)
 - [Configuration Management](#configuration-management)
 - [Package Management](#package-management)
 - [Git Operations](#git-operations)
 - [Profile Management](#profile-management)
-- [Template & Secret Management](#template--secret-management)
+- [Template Management](#template-management)
+- [Secret Management](#secret-management)
 - [State Management](#state-management)
+- [Automation](#automation)
 - [Global Flags](#global-flags)
 
 ## Command Categories
 
-Heimdal commands are organized into logical categories:
-
-Heimdal provides 16 subcommands:
-
 | Category | Commands | Purpose |
 |----------|----------|---------|
 | **Setup** | `wizard`, `init`, `import` | Initial setup and migration |
-| **Configuration** | `apply`, `validate` | Manage configuration |
+| **Configuration** | `apply`, `validate`, `rollback` | Manage configuration |
 | **Packages** | `packages` | Manage packages via heimdal.yaml |
 | **Git Sync** | `sync`, `commit`, `status`, `diff` | Version control |
-| **Profiles** | `profile` | Switch between configs |
-| **Templates** | `template` | Render config templates |
+| **Profiles** | `profile` | Switch and manage profiles |
+| **Templates** | `template` | Preview and inspect templates |
 | **Secrets** | `secret` | Manage sensitive data |
-| **State** | `state`, `rollback` | Track changes and state management |
-| **Automation** | `auto-sync` | Background sync |
+| **State** | `state` | Inspect and manage state |
+| **Automation** | `autosync` | Background sync |
 
-> **Note:** Heimdal does not provide `push`, `pull`, `branch`, or `remote` commands. Use native Git commands for these operations. Heimdal focuses on `commit` (auto-messages), `sync` (pull+apply), and `status` (dotfiles-aware).
+> Heimdal does not provide `push`, `pull`, `branch`, or `remote` commands. Use native Git commands for those operations. Heimdal provides `commit` (auto-message, optional push), `sync` (pull + apply), and `status` (dotfiles-aware).
 
-## Getting Started
+---
+
+## Setup Commands
 
 ### `heimdal wizard`
 
-Interactive setup wizard for new users.
+Interactive setup wizard. Offers three flows:
+
+1. **Fresh setup** — scan your system and generate `heimdal.yaml`
+2. **Import existing** — migrate from Stow, dotbot, chezmoi, yadm, or homesick
+3. **Clone existing repo** — set up Heimdal on a new machine from your dotfiles repo
 
 ```bash
 heimdal wizard
 ```
 
-**What it does:**
-- Scans for existing dotfiles
-- Detects installed packages
-- Generates `heimdal.yaml` configuration
-- Sets up Git repository (optional)
-- Creates initial profile
-
-**See:** [Heimdal Wizard](Heimdal-Wizard) guide
-
 ### `heimdal init`
 
-Initialize Heimdal on a new machine with existing configuration.
+Initialize Heimdal on a new machine with an existing configuration repository.
 
 ```bash
-heimdal init --profile work-laptop --repo git@github.com:user/dotfiles.git
+heimdal init --repo git@github.com:user/dotfiles.git --profile default
 ```
 
 **Options:**
-- `--profile` - Profile name to activate
-- `--repo` - Git repository URL
-- `--path` - Local dotfiles path (default: `~/.dotfiles`)
 
-**Example:**
-```bash
-heimdal init \
-  --profile personal-desktop \
-  --repo git@github.com:johndoe/dotfiles.git \
-  --path ~/.dotfiles
-```
+| Flag | Description |
+|------|-------------|
+| `--repo <url>` | Git repository URL to clone |
+| `--profile <name>` | Profile to activate after init |
 
 ### `heimdal import`
 
-Import configuration from existing dotfile managers.
+Import configuration from an existing dotfile manager.
 
 ```bash
-heimdal import --from stow --path ~/.dotfiles
+heimdal import [--path <dir>] [--from stow|dotbot|chezmoi|yadm|homesick] [--preview]
 ```
-
-**Supported tools:**
-- GNU Stow
-- dotbot
-- chezmoi
-- yadm
-- homesick
 
 **Options:**
-- `--from` - Tool to import from (or `auto` to detect)
-- `--path` - Path to dotfiles directory
-- `--output` - Output path for generated config
-- `--preview` - Preview without importing
 
-**Example:**
-```bash
-# Auto-detect existing tool
-heimdal import --from auto --path ~/.dotfiles
+| Flag | Description |
+|------|-------------|
+| `--path <dir>` | Path to existing dotfiles directory |
+| `--from <tool>` | Force a specific source format (auto-detected if omitted) |
+| `--preview` | Show what would be imported without making changes |
 
-# Import from specific tool
-heimdal import --from stow --path ~/.dotfiles --output ~/heimdal.yaml
-```
+**Auto-detection:** Heimdal detects the source tool from marker files:
+- `.stowrc` → stow
+- `install.conf.yaml` → dotbot
+- `.chezmoiroot` → chezmoi
+- `.yadm/` directory → yadm
+- `home/` castle structure → homesick
+
+---
 
 ## Configuration Management
 
 ### `heimdal apply`
 
-Apply configuration: install packages, create symlinks.
+Apply configuration: install packages, create symlinks, render templates, run hooks.
 
 ```bash
-heimdal apply [OPTIONS]
+heimdal apply [--dry-run] [--force] [--backup] [--dotfiles-only] [--packages-only]
 ```
 
 **Options:**
-- `--dry-run, -n` - Show what would be done
-- `--force, -f` - Force overwrite conflicts
 
-**Examples:**
-```bash
-# Apply configuration
-heimdal apply
+| Flag | Description |
+|------|-------------|
+| `--dry-run` | Show what would be done without modifying anything |
+| `--force` | Overwrite conflicting files/symlinks |
+| `--backup` | Back up conflicting files before symlinking |
+| `--dotfiles-only` | Skip package installation, only manage symlinks and templates |
+| `--packages-only` | Skip symlinks and templates, only install packages |
 
-# Preview changes
-heimdal apply --dry-run
-
-# Force overwrite conflicts
-heimdal apply --force
-```
-
-**See:** [Heimdal Apply](Heimdal-Apply) guide
+**Conflict behavior:** If a file already exists at a symlink target, Heimdal exits with an error unless `--force` or `--backup` is specified.
 
 ### `heimdal validate`
 
 Validate `heimdal.yaml` configuration file.
 
 ```bash
-heimdal validate [--config PATH]
+heimdal validate [--config <path>]
 ```
 
 **Options:**
-- `--config` - Path to config file (default: current directory)
 
-**Examples:**
+| Flag | Description |
+|------|-------------|
+| `--config <path>` | Path to config file (default: `heimdal.yaml` in current directory) |
+
+Checks: YAML syntax, required fields, valid profile `extends` references, hook syntax.
+
+### `heimdal rollback`
+
+Roll back to a previous configuration state.
+
 ```bash
-# Validate current directory
-heimdal validate
-
-# Validate specific file
-heimdal validate --config ~/.dotfiles/heimdal.yaml
+heimdal rollback [target] [--dry-run]
 ```
 
-**Checks:**
-- YAML syntax
-- Required fields present
-- Profile references valid
-- Package sources defined
-- Hook syntax correct
+**Options:**
+
+| Argument/Flag | Description |
+|---------------|-------------|
+| `[target]` | Commit hash or tag to roll back to (default: previous commit) |
+| `--dry-run` | Preview rollback without applying |
+
+---
 
 ## Package Management
 
 ### `heimdal packages`
 
-Manage packages across all package managers.
+Manage packages. All changes update `heimdal.yaml` directly.
 
 ```bash
-heimdal packages <ACTION> [OPTIONS]
+heimdal packages <action> [options]
 ```
 
-**Actions:**
+#### `packages add`
 
-| Action | Description | Example |
-|--------|-------------|---------|
-| `add <name>` | Add to config (and install) | `heimdal packages add neovim --manager homebrew` |
-| `remove <name>` | Remove from config | `heimdal packages remove vim --no-uninstall` |
-| `search <query>` | Search via native package manager | `heimdal packages search neovim` |
-| `info <name>` | Direct to native package manager | `heimdal packages info docker` |
-| `list` | List packages from heimdal.yaml | `heimdal packages list` |
+Add a package to the config and install it.
 
-**Examples:**
 ```bash
-# Add package to config and install
-heimdal packages add neovim --manager homebrew
-
-# Add without installing immediately
-heimdal packages add neovim --manager homebrew --no-install
-
-# Search using native package manager
-heimdal packages search neovim
-
-# List packages in current profile's config
-heimdal packages list
+heimdal packages add <name> [--manager <pm>] [--no-install]
 ```
 
-**See:** [Heimdal Packages](Heimdal-Packages) guide
+| Flag | Description |
+|------|-------------|
+| `--manager <pm>` | Package manager key (e.g., `homebrew`, `apt`, `common`) |
+| `--no-install` | Add to config without installing immediately |
+
+#### `packages remove`
+
+Remove a package from the config.
+
+```bash
+heimdal packages remove <name> [--no-uninstall]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--no-uninstall` | Remove from config only; do not uninstall from the system |
+
+#### `packages list`
+
+List packages defined in the current profile's config.
+
+```bash
+heimdal packages list [--installed]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--installed` | Show only packages that are currently installed on the system |
+
+#### `packages search`
+
+Search for packages using the native package manager.
+
+```bash
+heimdal packages search <query>
+```
+
+Shells out to: `brew search`, `apt-cache search`, `dnf search`, `pacman -Ss`, or `apk search`. If the native PM is not available on the current OS, Heimdal shows the command to run manually.
+
+There is no local package database — results come directly from the native tool.
+
+#### `packages info`
+
+Show package information using the native package manager.
+
+```bash
+heimdal packages info <name>
+```
+
+Shells out to the native PM's info command (e.g., `brew info`, `apt show`).
+
+---
 
 ## Git Operations
 
-### `heimdal sync`
-
-Pull changes from remote and apply configuration.
-
-```bash
-heimdal sync [OPTIONS]
-```
-
-**Options:**
-- `--quiet, -q` - Silent mode (for cron)
-- `--dry-run, -n` - Show what would be synced
-
-**What it does:**
-1. Pulls from remote repository
-2. Resolves conflicts (if any)
-3. Applies configuration to system
-
-**Example:**
-```bash
-# Full sync
-heimdal sync
-
-# Dry-run sync
-heimdal sync --dry-run
-```
-
-**Note:** For pushing changes, use `git push` or `heimdal commit --push`
-
-**See:** [Heimdal Sync](Heimdal-Sync) guide
-
 ### `heimdal status`
 
-Show current status of dotfiles.
+Show the current status of dotfiles and the Git repository.
 
 ```bash
-heimdal status [--verbose]
-```
-
-**Shows:**
-- Repository path
-- Current branch
-- Modified files
-- Untracked files
-- Package status
-- Symlink status
-
-**Example:**
-```bash
-# Basic status
 heimdal status
-
-# Detailed status
-heimdal status --verbose
 ```
+
+Shows: repository path, current branch, modified files, untracked files, symlink status.
 
 ### `heimdal diff`
 
-Show changes compared to repository.
+Show changes in the dotfiles repository compared to the last commit.
 
 ```bash
-heimdal diff [OPTIONS]
-```
-
-**Options:**
-- `--verbose, -v` - Show line counts
-- `--interactive, -i` - Interactive mode (commit or discard)
-
-**Example:**
-```bash
-# Show changes
 heimdal diff
-
-# Interactive diff
-heimdal diff --interactive
 ```
 
 ### `heimdal commit`
 
-Commit changes to dotfiles repository with auto-generated messages.
+Stage all changes and commit to the dotfiles repository.
 
 ```bash
-heimdal commit [OPTIONS] [FILES...]
+heimdal commit [-m "msg"] [--push]
 ```
 
-**Options:**
-- `--message, -m` - Custom commit message (optional)
-- `--push, -p` - Push to remote after commit
+| Flag | Description |
+|------|-------------|
+| `-m "msg"` | Commit message (auto-generated if omitted) |
+| `--push` | Push to remote after committing |
 
-**Examples:**
+### `heimdal sync`
+
+Pull changes from the remote repository and apply configuration.
+
 ```bash
-# Auto-generate commit message (default)
-heimdal commit
-
-# Commit with custom message
-heimdal commit -m "Update vim configuration"
-
-# Commit and push in one step
-heimdal commit -m "Add zsh plugins" --push
-
-# Commit specific files
-heimdal commit -m "Update vimrc" .vimrc
+heimdal sync [--dry-run]
 ```
 
-**Note:** Commit messages are auto-generated by default based on file changes. Use `-m` to override with a custom message.
+| Flag | Description |
+|------|-------------|
+| `--dry-run` | Show what would be synced without making changes |
 
-**For Git operations:** Use native Git commands for advanced operations like `git push`, `git pull`, `git branch`, and `git remote`.
+Steps: pull from remote → resolve conflicts → `heimdal apply`.
 
-### `heimdal profile`
+> To push local changes, use `heimdal commit --push` or `git push`.
 
-Manage profiles.
+---
+
+## Profile Management
+
+### `heimdal profile switch`
+
+Switch the active profile.
 
 ```bash
-heimdal profile <ACTION> [OPTIONS]
+heimdal profile switch <name>
 ```
 
-**Actions:**
-- `switch <name>` - Switch to profile
-- `current` - Show active profile
-- `list` - List all profiles
-- `show <name>` - Show profile details
-- `diff <name1> [name2]` - Compare profiles
+After switching, run `heimdal apply` to apply the new profile.
 
-**Examples:**
+### `heimdal profile list`
+
+List all profiles defined in `heimdal.yaml`.
+
 ```bash
-# Switch profile
-heimdal profile switch work-laptop
-
-# Show current profile
-heimdal profile current
-
-# List profiles
 heimdal profile list
-
-# Compare profiles
-heimdal profile diff work-laptop personal-desktop
 ```
 
-## Template & Secret Management
+### `heimdal profile show`
 
-### `heimdal template`
-
-Manage configuration templates.
+Show a profile's configuration.
 
 ```bash
-heimdal template <ACTION> [OPTIONS]
+heimdal profile show [name] [--resolved]
 ```
 
-**Actions:**
-- `render [FILE]` - Render templates
-- `validate [FILE]` - Check for undefined variables
-- `vars` - List available variables
+| Flag | Description |
+|------|-------------|
+| `[name]` | Profile name (defaults to active profile) |
+| `--resolved` | Show the profile after inheritance is applied |
 
-**Examples:**
+### `heimdal profile current`
+
+Show the currently active profile.
+
 ```bash
-# Render all templates
-heimdal template render
-
-# Render specific template
-heimdal template render .gitconfig.tmpl
-
-# Validate templates
-heimdal template validate
-
-# List variables
-heimdal template vars
+heimdal profile current
 ```
 
-### `heimdal secret`
+### `heimdal profile create`
 
-Manage secrets in OS keychain.
+Create a new profile.
 
 ```bash
-heimdal secret <ACTION> [OPTIONS]
+heimdal profile create <name> [--extends <base>]
 ```
 
-**Actions:**
-- `set <name> <value>` - Store secret
-- `get <name>` - Retrieve secret
-- `list` - List secret names
-- `remove <name>` - Delete secret
-- `exists <name>` - Check if exists
-- `clear` - Remove all secrets
+### `heimdal profile clone`
 
-**Examples:**
+Clone an existing profile to a new name.
+
 ```bash
-# Store secret
-heimdal secret set github_token "ghp_..."
+heimdal profile clone <source> <dest>
+```
 
-# Retrieve secret
-heimdal secret get github_token
+### `heimdal profile diff`
 
-# List secrets
+Compare two profiles.
+
+```bash
+heimdal profile diff [profile1] <profile2>
+```
+
+If `profile1` is omitted, compares the active profile against `profile2`.
+
+---
+
+## Template Management
+
+### `heimdal template preview`
+
+Preview a rendered template without writing it to disk.
+
+```bash
+heimdal template preview <src> [--profile <name>]
+```
+
+| Flag | Description |
+|------|-------------|
+| `<src>` | Template file path |
+| `--profile <name>` | Profile to use for variable resolution (default: active profile) |
+
+### `heimdal template list`
+
+List all templates defined in the current profile.
+
+```bash
+heimdal template list
+```
+
+### `heimdal template variables`
+
+List all variables available for template rendering, including system variables and profile-defined vars.
+
+```bash
+heimdal template variables [--profile <name>]
+```
+
+---
+
+## Secret Management
+
+Secrets are stored in the OS-native keychain via `keyring`. Secret names are tracked in `<dotfiles_path>/.heimdal/secrets_manifest.json`; values are never stored in Git.
+
+### `heimdal secret add`
+
+Add or update a secret.
+
+```bash
+heimdal secret add <name> [--value <val>]
+```
+
+If `--value` is omitted, Heimdal prompts for the value interactively (hidden input).
+
+### `heimdal secret get`
+
+Retrieve a secret value.
+
+```bash
+heimdal secret get <name>
+```
+
+### `heimdal secret remove`
+
+Delete a secret.
+
+```bash
+heimdal secret remove <name>
+```
+
+### `heimdal secret list`
+
+List secret names (values are never shown).
+
+```bash
 heimdal secret list
-
-# Remove secret
-heimdal secret remove github_token
 ```
+
+---
 
 ## State Management
 
-### `heimdal state`
+The state file is stored at `~/.heimdal/state.json` — separate from the dotfiles directory.
 
-View the current Heimdal state. The state file is stored at `~/.heimdal/state.json`.
+### `heimdal state lock-info`
 
-```bash
-heimdal state <ACTION>
-```
-
-**Actions:**
-- `show` - Show current state
-
-**Example:**
-```bash
-# Show state
-heimdal state show
-```
-
-### `heimdal rollback`
-
-Rollback to previous configuration.
+Show information about the current state lock (if any).
 
 ```bash
-heimdal rollback [TARGET]
+heimdal state lock-info
 ```
 
-**Options:**
-- `TARGET` - Commit hash or tag (default: previous commit)
+### `heimdal state unlock`
 
-**Examples:**
+Release a stuck state lock.
+
 ```bash
-# Rollback to previous
-heimdal rollback
-
-# Rollback to specific commit
-heimdal rollback abc123
-
-# Rollback to tag
-heimdal rollback v1.0.0
+heimdal state unlock
 ```
+
+### `heimdal state check-drift`
+
+Check for drift between the recorded state and the actual system.
+
+```bash
+heimdal state check-drift
+```
+
+### `heimdal state check-conflicts`
+
+Check for conflicts in the current state.
+
+```bash
+heimdal state check-conflicts
+```
+
+### `heimdal state history`
+
+Show the state change history.
+
+```bash
+heimdal state history [--limit N]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--limit N` | Number of history entries to show |
+
+---
 
 ## Automation
 
-### `heimdal auto-sync`
+### `heimdal autosync enable`
 
-Manage automatic background synchronization.
+Enable automatic background synchronization.
 
 ```bash
-heimdal auto-sync <ACTION> [OPTIONS]
+heimdal autosync enable [--interval 1h]
 ```
 
-**Actions:**
-- `enable [--interval DURATION]` - Enable auto-sync
-- `disable` - Disable auto-sync
-- `status` - Show auto-sync status
+| Flag | Description |
+|------|-------------|
+| `--interval <dur>` | Sync interval, e.g. `30m`, `1h`, `24h` (default: `1h`) |
 
-**Examples:**
+### `heimdal autosync disable`
+
+Disable automatic background synchronization.
+
 ```bash
-# Enable hourly sync
-heimdal auto-sync enable --interval 1h
-
-# Enable daily sync
-heimdal auto-sync enable --interval 24h
-
-# Check status
-heimdal auto-sync status
-
-# Disable
-heimdal auto-sync disable
+heimdal autosync disable
 ```
+
+### `heimdal autosync status`
+
+Show whether autosync is enabled and when the next sync is scheduled.
+
+```bash
+heimdal autosync status
+```
+
+---
 
 ## Global Flags
 
@@ -478,138 +499,71 @@ Available for all commands:
 | `--help` | `-h` | Show command help |
 | `--version` | `-V` | Show version |
 
-**Examples:**
-```bash
-# Verbose output
-heimdal apply --verbose
-
-# Show help
-heimdal packages --help
-
-# Show version
-heimdal --version
-```
+---
 
 ## Quick Reference
 
-### Most Common Commands
+### First-Time Setup
 
 ```bash
-# First-time setup
 heimdal wizard
+```
 
-# Initialize on new machine
+### Initialize on a New Machine
+
+```bash
 heimdal init --repo git@github.com:user/dotfiles.git --profile default
-
-# Apply configuration
-heimdal apply
-
-# Validate configuration
-heimdal validate
-
-# Sync across machines
-heimdal sync
-
-# Add package
-heimdal packages add neovim --manager homebrew
-
-# Switch profile
-heimdal profile switch work
-
-# Check status
-heimdal status
-
-# Commit changes
-heimdal commit -m "Update configs"
-
-# Push to remote
-git push
 ```
 
 ### Daily Workflow
 
 ```bash
-# Morning: Pull and apply latest changes
+# Morning: pull and apply latest changes
 heimdal sync
 
-# Work: Make changes to configs
-vim ~/.vimrc
+# Make changes to dotfiles
+vim ~/.dotfiles/.vimrc
 
-# Evening: Commit and push
-heimdal commit -m "Update vim colorscheme"
-git push
+# Evening: commit and push
+heimdal commit -m "Update vim config" --push
 ```
 
-### Emergency Commands
+### Package Operations
 
 ```bash
-# Rollback bad changes
-heimdal rollback
-
-# Check what changed
-heimdal diff
-
-# Force reapply
-heimdal apply --force
-
-# View current state
-heimdal state show
+heimdal packages add neovim --manager homebrew
+heimdal packages search ripgrep
+heimdal packages list
+heimdal packages remove vim --no-uninstall
 ```
 
-## Exit Codes
+### Profile Operations
 
-Heimdal uses standard exit codes:
-
-| Code | Meaning |
-|------|---------|
-| `0` | Success |
-| `1` | General error |
-| `2` | Configuration error |
-| `3` | Git error |
-| `4` | Package error |
-| `130` | Interrupted by user (Ctrl+C) |
-
-**Use in scripts:**
 ```bash
-if heimdal apply; then
-  echo "Success"
-else
-  echo "Failed with code $?"
-fi
+heimdal profile list
+heimdal profile switch work
+heimdal apply
 ```
 
-## Next Steps
+### Emergency
 
-**Detailed Command Guides:**
-- [heimdal wizard](Heimdal-Wizard) - Interactive setup
-- [heimdal apply](Heimdal-Apply) - Apply configuration
-- [heimdal sync](Heimdal-Sync) - Sync dotfiles
-- [heimdal packages](Heimdal-Packages) - Package management
+```bash
+heimdal rollback          # roll back to previous commit
+heimdal apply --dry-run   # preview without changes
+heimdal state check-drift # detect configuration drift
+```
 
-**Feature Guides:**
-- [Quick Start](Quick-Start) - Get started
-- [Configuration](Configuration) - Config reference
-- [Package Management](Package-Management) - Managing packages
-- [Git Sync](Git-Sync) - Sync workflows
+---
 
 ## Getting Help
 
 ```bash
-# General help
 heimdal --help
-
-# Command-specific help
 heimdal apply --help
-heimdal packages add --help
-
-# Check version
+heimdal packages --help
 heimdal --version
-
-# Verbose output for debugging
-heimdal apply --verbose
 ```
 
-**Community Support:**
 - [GitHub Issues](https://github.com/limistah/heimdal/issues)
 - [Discussions](https://github.com/limistah/heimdal/discussions)
 - [Troubleshooting Guide](Troubleshooting)

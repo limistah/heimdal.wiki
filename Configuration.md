@@ -1,219 +1,180 @@
 # Configuration Reference
 
-Complete reference for `heimdal.yaml` configuration file.
+Complete reference for `heimdal.yaml` — the single configuration file that drives Heimdal.
 
 ## Table of Contents
 
 - [File Location](#file-location)
 - [Basic Structure](#basic-structure)
-- [Root Configuration](#root-configuration)
+- [Root `heimdal` Section](#root-heimdal-section)
+- [Top-Level Packages](#top-level-packages)
 - [Profiles](#profiles)
 - [Packages Configuration](#packages-configuration)
 - [Dotfiles Configuration](#dotfiles-configuration)
+- [Templates Configuration](#templates-configuration)
 - [Hooks](#hooks)
-- [Sync Configuration](#sync-configuration)
+- [Ignore Patterns](#ignore-patterns)
+- [Profile Inheritance](#profile-inheritance)
 - [Validation](#validation)
+- [Complete Example](#complete-example)
 
 ## File Location
 
-Heimdal looks for `heimdal.yaml` in these locations (in order):
+`heimdal.yaml` lives inside your dotfiles directory (e.g., `~/.dotfiles/heimdal.yaml`). The state file is kept separately at `~/.heimdal/state.json` and is never stored in your dotfiles repo.
 
-1. Current directory: `./heimdal.yaml`
-2. Home directory: `~/.config/heimdal/heimdal.yaml`
-3. XDG config directory: `$XDG_CONFIG_HOME/heimdal/heimdal.yaml`
-
-You can override this with the `--config` flag:
+You can point to a specific config with the `--config` flag:
 
 ```bash
-heimdal apply --config /path/to/config.yaml
+heimdal validate --config /path/to/heimdal.yaml
 ```
 
 ## Basic Structure
 
-Minimal configuration example:
-
 ```yaml
 heimdal:
   version: "1"
-  repo: "git@github.com:yourusername/dotfiles.git"  # optional
+  repo: "git@github.com:you/dotfiles.git"  # optional
 
+# Top-level packages — applied to EVERY profile
+packages:
+  common: [git, curl, vim]   # installed via the detected PM on any OS
+  homebrew: [mas]            # macOS only, every profile
+
+profiles:
+  default:
+    packages:
+      common: [ripgrep, fzf]
+      homebrew: [iterm2]
+    dotfiles:
+      - .vimrc
+      - .zshrc
+```
+
+## Root `heimdal` Section
+
+Global settings for Heimdal:
+
+```yaml
+heimdal:
+  version: "1"           # Config schema version — required
+  repo: "git@github..."  # Git repository URL — optional, used by sync/init
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `version` | string | Yes | Config schema version. Must be `"1"`. |
+| `repo` | string | No | Git remote URL. Required if you use `heimdal sync` or `heimdal init --repo`. |
+
+## Top-Level Packages
+
+Packages defined at the top level (outside of any profile) are applied to **every** profile:
+
+```yaml
+packages:
+  common: [git, curl, vim]   # installed via whichever PM is detected on the current OS
+  homebrew: [mas]            # macOS only, every profile
+  apt: [build-essential]     # Debian/Ubuntu only, every profile
+```
+
+This is the place for universal tools you want on all machines regardless of profile.
+
+## Profiles
+
+Profiles define machine-specific configurations. At least one profile is required.
+
+```yaml
+profiles:
+  default:
+    packages: ...
+    dotfiles: ...
+    templates: ...
+    hooks: ...
+    ignore: ...
+
+  work:
+    extends: default
+    packages: ...
+```
+
+### Profile Inheritance
+
+Use `extends` to inherit from another profile. The merge rules are:
+
+- `packages`, `dotfiles`, `templates`, `ignore` — **unioned** (child entries are added on top of parent entries)
+- `hooks` — **replaced** by the child (child hooks completely override parent hooks)
+
+```yaml
 profiles:
   default:
     packages:
       homebrew: [git, vim]
     dotfiles:
       - .vimrc
-      - .zshrc
-```
-
-## Root Configuration
-
-### `heimdal` Section
-
-Global settings for Heimdal behavior:
-
-```yaml
-heimdal:
-  version: "1"              # Config schema version (required)
-  repo: "git@github..."     # Git repository URL (optional, required for sync)
-```
-
-**Fields:**
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `version` | string | Yes | - | Configuration schema version (currently "1") |
-| `repo` | string | No | - | Git repository URL (required for sync features) |
-
-### Global Ignore Patterns
-
-Patterns to ignore across all profiles:
-
-```yaml
-ignore:
-  - .git
-  - .gitignore
-  - heimdal.yaml
-  - .stowrc
-  - "*.md"
-  - LICENSE
-  - .DS_Store
-  - "*.swp"
-```
-
-**Usage:**
-- Supports glob patterns
-- Applied before profile-specific ignore patterns
-- Useful for version control and temporary files
-
-## Profiles
-
-Profiles let you define different configurations for different machines or environments.
-
-### Basic Profile
-
-```yaml
-profiles:
-  default:
-    packages:
-      homebrew: [git, vim, tmux]
-      apt: [git, vim, tmux]
-    dotfiles:
-      - .vimrc
-      - .zshrc
     hooks:
-      pre_apply: []
-      post_apply: ["echo done"]
-```
+      post_apply: ["echo base done"]
 
-### Profile Inheritance
-
-Profiles can extend other profiles using `extends`. When a child extends a parent:
-- `dotfiles`, `packages`, `templates`, and `ignore` are **unioned** (merged)
-- `hooks` are **replaced** by the child
-
-```yaml
-profiles:
-  # Base profile (shared config)
-  default:
-    packages:
-      homebrew: [git, vim, tmux]
-      apt: [git, vim, tmux]
-    dotfiles:
-      - .vimrc
-      - .zshrc
-
-  # Work profile extends default
   work:
     extends: default
     packages:
-      homebrew: [slack, zoom]
-```
-
-### Profile-Specific Ignore
-
-```yaml
-profiles:
-  myprofile:
-    ignore:
-      - "*.swp"
-      - "*.swo"
-      - "*.tmp"
-```
-
-### Activating Profiles
-
-```bash
-# Apply specific profile
-heimdal apply --profile work
-
-# Switch default profile
-heimdal profile switch work
+      homebrew: [slack, zoom]   # unioned: work gets git, vim, slack, zoom
+    hooks:
+      post_apply: ["echo work done"]   # replaces parent hook
 ```
 
 ## Packages Configuration
 
-Packages are listed under each profile's `packages:` section, organized by package manager. There is no external package database — the YAML lists are the source of truth.
-
-### Per-Manager Package Lists
-
-Each package manager has its own list. There is no cross-platform name mapping; you specify packages for each manager independently:
+Packages are organized by package manager key. Heimdal only installs from the manager(s) available on the current OS — keys for other platforms are silently skipped.
 
 ```yaml
 profiles:
   default:
     packages:
-      homebrew: [git, vim, ripgrep]
-      homebrew_casks: [iterm2]
-      apt: [git, vim, ripgrep]
-      dnf: [git, vim]
-      pacman: [git, vim]
-      apk: [git, vim]
+      common: [ripgrep, fzf]       # installed via whichever PM is detected
+      homebrew: [iterm2]           # macOS — Homebrew formulae
+      homebrew_casks: [iterm2]     # macOS — Homebrew casks
+      apt: [build-essential]       # Debian/Ubuntu
+      dnf: [gcc]                   # Fedora/RHEL
+      pacman: [base-devel]         # Arch Linux
+      apk: [alpine-sdk]            # Alpine Linux
+      mas:                         # macOS App Store
+        - { id: 497799835, name: Xcode }
+        - "Xcode"                  # plain string also accepted
 ```
 
-**Supported package manager keys:**
+### Supported Package Manager Keys
 
-| Key | Package Manager | Platform |
-|-----|----------------|----------|
-| `homebrew` | Homebrew formulae | macOS |
+| Key | Manager | Platform |
+|-----|---------|----------|
+| `common` | Detected PM | Any — installs via the first available PM |
+| `homebrew` | Homebrew formulae | macOS / Linux |
 | `homebrew_casks` | Homebrew casks | macOS |
-| `apt` | APT | Debian/Ubuntu |
-| `dnf` | DNF/YUM | Fedora/RHEL/CentOS |
-| `pacman` | Pacman | Arch/Manjaro |
+| `apt` | APT | Debian / Ubuntu |
+| `dnf` | DNF | Fedora / RHEL |
+| `pacman` | Pacman | Arch Linux |
 | `apk` | APK | Alpine Linux |
+| `mas` | Mac App Store | macOS |
 
-Heimdal only installs from the package manager(s) native to the current OS. Keys for other platforms are ignored.
+### MAS Package Format
 
-### Profile-Specific Packages
+MAS entries can be a plain string (app name) or an object with `id` and `name`:
 
 ```yaml
-profiles:
-  work:
-    extends: default
-    packages:
-      homebrew: [docker, kubectl, terraform]
-      homebrew_casks: [postman, zoom]
-
-  personal:
-    extends: default
-    packages:
-      homebrew: [spotify]
-      homebrew_casks: [vlc]
+mas:
+  - { id: 497799835, name: Xcode }
+  - "Amphetamine"
 ```
 
 ## Dotfiles Configuration
 
 ### Shorthand Syntax
 
-A plain string is treated as a path relative to the dotfiles directory, symlinked to the same path under `~`:
+A plain string is a path relative to the dotfiles directory. Heimdal symlinks it to the same path under `~`:
 
 ```yaml
-profiles:
-  default:
-    dotfiles:
-      - .vimrc            # ~/.vimrc
-      - .zshrc            # ~/.zshrc
-      - .config/nvim      # ~/.config/nvim
+dotfiles:
+  - .vimrc          # ~/.vimrc
+  - .zshrc          # ~/.zshrc
+  - .config/nvim    # ~/.config/nvim
 ```
 
 ### Explicit Mapping
@@ -221,30 +182,55 @@ profiles:
 Use a `source`/`target` object for custom destinations or conditional application:
 
 ```yaml
-profiles:
-  default:
-    dotfiles:
-      - source: .config/nvim
-        target: ~/.config/nvim
-        when:
-          os: [macos, linux]
-          hostname: "dev-*"
-          profile: [default]
+dotfiles:
+  - source: .config/nvim
+    target: ~/.config/nvim
+    when:
+      os: [macos, linux]
+      hostname: "dev-*"
+      profile: [default]
 ```
 
-**`when` condition fields:**
+### `when` Condition Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `os` | string[] | Apply only on these OS values: `macos`, `linux` |
-| `hostname` | string | Glob pattern to match hostname |
+| `os` | string[] | Apply only on these OS values: `macos` or `linux` |
+| `hostname` | string | Glob pattern matched against the machine hostname |
 | `profile` | string[] | Apply only when one of these profiles is active |
+
+### GNU Stow Fallback
+
+If the `dotfiles:` list is **empty or omitted**, Heimdal falls back to a GNU Stow-style depth-1 walk: every top-level file/directory in the dotfiles directory is symlinked to `~`.
+
+## Templates Configuration
+
+Templates are files rendered with variable substitution before being symlinked:
+
+```yaml
+profiles:
+  default:
+    templates:
+      - src: .gitconfig.tmpl
+        dest: ~/.gitconfig
+        vars:
+          name: "My Name"
+          email: "me@example.com"
+```
+
+| Field | Description |
+|-------|-------------|
+| `src` | Template file path (relative to dotfiles dir) |
+| `dest` | Destination path for the rendered output |
+| `vars` | Key-value pairs available as `{{ key }}` in the template |
+
+System variables (`os`, `hostname`, `user`, `home`, `env.VAR`, `secrets.NAME`) are always available in templates. Undefined variables are preserved as-is in the output.
+
+See [Template System](Template-System) for full details.
 
 ## Hooks
 
-Run commands before or after operations. Hook lists are **replaced** (not merged) when a child profile extends a parent.
-
-### Hook Types
+Run shell commands before or after operations. When a child profile extends a parent, hooks are **replaced** (not merged).
 
 ```yaml
 profiles:
@@ -256,171 +242,86 @@ profiles:
       post_sync: []
 ```
 
-**Hook Types:**
+### Hook Entry Formats
 
-| Key | When it runs |
-|-----|-------------|
+**Simple string:**
+```yaml
+hooks:
+  post_apply:
+    - "brew cleanup"
+    - "echo 'Applied!'"
+```
+
+**Full object format:**
+```yaml
+hooks:
+  post_apply:
+    - command: "brew cleanup"
+      os: [macos]
+      fail_on_error: true
+```
+
+| Hook | When It Runs |
+|------|-------------|
 | `pre_apply` | Before applying the profile |
 | `post_apply` | After applying the profile |
 | `pre_sync` | Before syncing |
 | `post_sync` | After syncing |
 
-### Simple Hooks
+## Ignore Patterns
 
-```yaml
-hooks:
-  post_apply:
-    - "brew cleanup"
-    - "echo 'Configuration applied!'"
-```
+Ignore patterns tell Heimdal which files to skip when creating symlinks. They support glob syntax.
 
-## Templates Configuration
-
-Templates render files with variable substitution:
+Per-profile ignore:
 
 ```yaml
 profiles:
   default:
-    templates:
-      - src: .gitconfig.tmpl
-        dest: ~/.gitconfig
-        vars:
-          name: "My Name"
-          email: "me@example.com"
+    ignore: [".DS_Store", "*.md"]
 ```
-
-## Sync Configuration
-
-Configure Git synchronization behavior.
-
-```yaml
-sync:
-  enabled: true               # Enable sync feature
-  interval: "1h"              # Auto-sync interval
-  auto_apply: true            # Auto-apply after sync
-  notify:
-    desktop: true             # Desktop notifications
-    log: true                 # Log notifications
-  rollback_on_error: true     # Rollback if sync fails
-```
-
-**Fields:**
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `enabled` | boolean | `false` | Enable Git sync |
-| `interval` | string | `"1h"` | Auto-sync interval (e.g., "30m", "2h") |
-| `auto_apply` | boolean | `false` | Apply changes after sync |
-| `notify.desktop` | boolean | `false` | Desktop notifications |
-| `notify.log` | boolean | `true` | Log notifications |
-| `rollback_on_error` | boolean | `true` | Rollback on failure |
-
-**Interval Format:**
-- `"30s"` - 30 seconds
-- `"5m"` - 5 minutes
-- `"1h"` - 1 hour
-- `"24h"` - 24 hours
-
-See [Git Sync](Git-Sync) for sync workflows.
 
 ## Validation
 
-### Validate Configuration
-
 ```bash
-# Validate config file
+# Validate the config in the current directory
 heimdal validate
 
-# Validate specific file
+# Validate a specific file
 heimdal validate --config custom.yaml
 
-# Dry-run to see what would be applied
+# Preview what would be applied without touching the system
 heimdal apply --dry-run
 ```
 
-### Common Validation Errors
+Heimdal validates:
+- YAML syntax
+- Required `heimdal.version` field
+- Valid profile `extends` references
+- Valid hook syntax
 
-**Missing Required Fields:**
-```yaml
-# ❌ Missing version
-heimdal:
-  repo: "..."
-
-# ✅ Correct
-heimdal:
-  version: "1"
-  repo: "..."
-```
-
-**Invalid Profile Reference:**
-```yaml
-profiles:
-  work:
-    extends: nonexistent  # ❌ Profile doesn't exist
-```
-
-### Schema Validation
-
-Heimdal validates configuration against the schema:
-
-- ✅ Required fields present
-- ✅ Correct data types
-- ✅ Valid profile references
-- ✅ Valid hook syntax
-- ✅ Valid ignore patterns
-
-## Examples
-
-### Minimal Configuration
-
-```yaml
-heimdal:
-  version: "1"
-
-profiles:
-  default:
-    packages:
-      homebrew: [git, vim]
-    dotfiles:
-      - .vimrc
-      - .zshrc
-```
-
-### Multi-Platform Configuration
+## Complete Example
 
 ```yaml
 heimdal:
   version: "1"
   repo: "git@github.com:yourusername/dotfiles.git"
 
-profiles:
-  default:
-    packages:
-      homebrew: [git, vim, tmux, neovim]
-      apt: [git, vim, tmux, neovim, build-essential]
-      dnf: [git, vim, tmux]
-    dotfiles:
-      - .vimrc
-      - .zshrc
-      - .tmux.conf
-    hooks:
-      post_apply:
-        - "echo 'Applied on $(hostname)'"
-```
-
-### Full-Featured Configuration
-
-```yaml
-heimdal:
-  version: "1"
-  repo: "git@github.com:yourusername/dotfiles.git"
+# Applied to every profile on every machine
+packages:
+  common: [git, curl, vim]
+  homebrew: [mas]
 
 profiles:
   default:
     packages:
-      homebrew: [git, vim, ripgrep, fzf]
+      common: [ripgrep, fzf]
+      homebrew: [iterm2]
       homebrew_casks: [iterm2]
-      apt: [git, vim, ripgrep, fzf]
+      apt: [build-essential]
+      dnf: [gcc]
+      pacman: [base-devel]
+      apk: [alpine-sdk]
+
     dotfiles:
       - .vimrc
       - .zshrc
@@ -428,30 +329,27 @@ profiles:
         target: ~/.config/nvim
         when:
           os: [macos, linux]
+
     templates:
       - src: .gitconfig.tmpl
         dest: ~/.gitconfig
         vars:
           name: "My Name"
           email: "me@example.com"
+
     hooks:
+      pre_apply: []
       post_apply: ["echo done"]
+      pre_sync: []
+      post_sync: []
+
     ignore: [".DS_Store", "*.md"]
 
   work:
     extends: default
     packages:
-      homebrew: [slack, zoom, kubectl]
-      homebrew_casks: [postman]
+      homebrew: [slack, zoom]
 ```
-
-## Next Steps
-
-- **[Package Management](Package-Management)** - Learn about package installation
-- **[Dotfile Management](Dotfile-Management)** - Configure dotfile symlinking
-- **[Profile System](Profile-System)** - Create and manage profiles
-- **[Git Sync](Git-Sync)** - Synchronize across machines
-- **[Quick Start](Quick-Start)** - Get started with Heimdal
 
 ## Related Commands
 
@@ -462,12 +360,10 @@ heimdal validate
 # Apply configuration
 heimdal apply
 
-# Apply specific profile
-heimdal apply --profile work
-
-# Dry-run (preview changes)
+# Preview changes (no modifications)
 heimdal apply --dry-run
 
-# Edit configuration
-$EDITOR ~/.dotfiles/heimdal.yaml
+# Apply with conflict handling
+heimdal apply --force
+heimdal apply --backup
 ```

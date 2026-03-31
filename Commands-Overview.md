@@ -178,7 +178,6 @@ heimdal packages <ACTION> [OPTIONS]
 | `search <query>` | Search via native package manager | `heimdal packages search neovim` |
 | `info <name>` | Direct to native package manager | `heimdal packages info docker` |
 | `list` | List packages from heimdal.yaml | `heimdal packages list` |
-| `groups` | Inform about managing groups in heimdal.yaml | `heimdal packages groups` |
 
 **Examples:**
 ```bash

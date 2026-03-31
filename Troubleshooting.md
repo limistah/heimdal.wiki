@@ -183,11 +183,6 @@ heimdal packages update
 heimdal packages search xyz
 ```
 
-**Check available packages:**
-```bash
-heimdal packages list-groups
-```
-
 ### Permission Denied Installing Package
 
 **Problem:** `Permission denied` when installing package

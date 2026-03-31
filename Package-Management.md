@@ -71,13 +71,6 @@ heimdal packages remove neovim --no-uninstall
 heimdal packages info neovim
 ```
 
-### Manage Package Groups
-
-```bash
-# Heimdal will inform you that groups are managed directly in heimdal.yaml
-heimdal packages groups
-```
-
 ## Package Search
 
 `packages search` shells out to the native package manager's search command:

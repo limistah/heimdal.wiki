@@ -12,6 +12,8 @@ Complete reference of all Heimdal CLI commands.
 - [Profile Management](#profile-management)
 - [Template Management](#template-management)
 - [Secret Management](#secret-management)
+- [Encryption Key Management](#encryption-key-management)
+- [History Sync](#history-sync)
 - [State Management](#state-management)
 - [Automation](#automation)
 - [Global Flags](#global-flags)
@@ -27,6 +29,8 @@ Complete reference of all Heimdal CLI commands.
 | **Profiles** | `profile` | Switch and manage profiles |
 | **Templates** | `template` | Preview and inspect templates |
 | **Secrets** | `secret` | Manage sensitive data |
+| **Encryption** | `key` | Bifrost key management |
+| **History** | `history` | Cross-machine shell history sync |
 | **State** | `state` | Inspect and manage state |
 | **Automation** | `autosync` | Background sync |
 
@@ -403,6 +407,123 @@ List secret names (values are never shown).
 
 ```bash
 heimdal secret list
+```
+
+---
+
+## Encryption Key Management
+
+Manage the bifrost master key used to encrypt shell history and the secrets manifest. See [Encryption Key Management](Encryption-Key-Management) for full details.
+
+### `heimdal key gen`
+
+Generate a new random bifrost key and store it in the OS keychain.
+
+```bash
+heimdal key gen
+```
+
+### `heimdal key set`
+
+Set an existing bifrost key. Always prompted interactively to avoid shell history exposure.
+
+```bash
+heimdal key set
+```
+
+### `heimdal key show`
+
+Print the current bifrost key as hex (for backup or copying to another machine).
+
+```bash
+heimdal key show
+```
+
+### `heimdal key export`
+
+Export the key as a passphrase-protected base64url blob, safe to store in a password manager.
+
+```bash
+heimdal key export
+```
+
+### `heimdal key import`
+
+Import a passphrase-protected blob from `heimdal key export`.
+
+```bash
+heimdal key import [blob]
+```
+
+| Argument | Description |
+|----------|-------------|
+| `[blob]` | The base64url blob. If omitted, prompted interactively. |
+
+---
+
+## History Sync
+
+Record, encrypt, and search shell history across machines. See [History Sync](History-Sync) for full details.
+
+Requires a bifrost key (`heimdal key gen`).
+
+### `heimdal history shell-init`
+
+Print shell integration code to add to your shell RC file.
+
+```bash
+heimdal history shell-init --shell zsh
+heimdal history shell-init --shell bash
+heimdal history shell-init --shell fish
+```
+
+### `heimdal history sync`
+
+Encrypt staging entries and push history to the dotfiles repo. Called automatically by `heimdal sync`.
+
+```bash
+heimdal history sync
+```
+
+### `heimdal history search`
+
+Search history across all machines.
+
+```bash
+# Substring filter
+heimdal history search "docker run"
+
+# Interactive fuzzy picker
+heimdal history search --interactive
+```
+
+| Flag | Description |
+|------|-------------|
+| `[query]` | Case-insensitive substring filter. If omitted with `--interactive`, opens picker. |
+| `--interactive` | Open an interactive fuzzy picker. |
+
+### `heimdal history rekey`
+
+Re-encrypt all history files with a new bifrost key.
+
+```bash
+heimdal history rekey
+```
+
+### `heimdal history session-id`
+
+Print a stable UUID for the current shell instance. Used by the shell hook.
+
+```bash
+heimdal history session-id
+```
+
+### `heimdal history record`
+
+Record a command entry. Called by the shell hook — not intended for manual use.
+
+```bash
+heimdal history record --cmd "..." --exit 0 --dir "..." --session "..."
 ```
 
 ---

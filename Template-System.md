@@ -83,7 +83,7 @@ Heimdal provides these variables automatically in every template:
 | `{{ user }}` | Current username | `john` |
 | `{{ home }}` | Home directory path | `/Users/john` |
 | `{{ env.VAR }}` | Environment variable `VAR` | `{{ env.EDITOR }}` |
-| `{{ secrets.NAME }}` | Secret from OS keychain | `{{ secrets.github_token }}` |
+| `{{ secret:NAME }}` | Secret from OS keychain | `{{ secret:github_token }}` |
 
 ## Custom Variables
 
@@ -223,10 +223,10 @@ profiles:
 ```bash
 # Machine: {{ hostname }}
 API_URL={{ api_url }}
-GITHUB_TOKEN={{ secrets.github_token }}
+GITHUB_TOKEN={{ secret:github_token }}
 DB_HOST={{ db_host }}
 DB_USER={{ user }}
-DB_PASSWORD={{ secrets.db_password }}
+DB_PASSWORD={{ secret:db_password }}
 ```
 
 **`heimdal.yaml`:**
@@ -286,7 +286,7 @@ heimdal apply --dry-run # shows what would be rendered without writing anything
 
 ## Secret Integration
 
-Secrets stored via `heimdal secret add` are available in templates as `{{ secrets.NAME }}`:
+Secrets stored via `heimdal secret add` are available in templates as `{{ secret:NAME }}`:
 
 ```bash
 # Store the secret
@@ -295,7 +295,7 @@ heimdal secret add github_token --value "ghp_..."
 
 ```
 # In .env.tmpl
-GITHUB_TOKEN={{ secrets.github_token }}
+GITHUB_TOKEN={{ secret:github_token }}
 ```
 
 The secret value is fetched from the OS keychain at render time and is never stored in `heimdal.yaml` or in Git.
@@ -348,7 +348,7 @@ vars:
 
 # GOOD — store in keychain, reference in template
 # heimdal secret add api_key --value "sk-1234567890"
-# In template: {{ secrets.api_key }}
+# In template: {{ secret:api_key }}
 ```
 
 ## Troubleshooting

@@ -138,7 +138,11 @@ heimdal sync --dry-run
 Steps:
 1. Pull from remote using `git pull`
 2. Resolve conflicts (manual intervention required for merge conflicts)
-3. Run `heimdal apply`
+3. Flush and encrypt any pending shell history entries (if bifrost key is configured and `history.sync: true`)
+4. Rebuild the local history cache from all machines' encrypted history files
+5. Run `heimdal apply`
+
+To disable history sync during `heimdal sync`, set `history.sync: false` in `heimdal.yaml`. See [History Sync](History-Sync) for details.
 
 ## Sync Workflow
 
@@ -255,7 +259,7 @@ Secrets belong in the OS keychain, not in dotfiles:
 
 ```bash
 heimdal secret add api_key --value "sk-..."
-# Reference in templates as {{ secrets.api_key }}
+# Reference in templates as {{ secret:api_key }}
 ```
 
 Add generated files with secret values to `.gitignore`:

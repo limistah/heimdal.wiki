@@ -24,14 +24,23 @@ vars:
 
 # GOOD — store in keychain, reference in templates
 # heimdal secret add api_key --value "sk-1234567890abcdef"
-# In template: {{ secrets.api_key }}
+# In template: {{ secret:api_key }}
 ```
 
 ## How It Works
 
-Heimdal uses the `keyring` library to store secret values in the OS-native keychain. A names-only manifest is stored at `<dotfiles_path>/.heimdal/secrets_manifest.json` — this file lists secret names so you know which secrets are required on a given machine, but it contains no values.
+Heimdal uses the `keyring` library to store secret values in the OS-native keychain. A names-only manifest tracks which secrets are required on a given machine — it lists secret names so you can tell what to set up on a new machine, but it contains no values.
 
-**Storage by platform:**
+**Manifest storage:**
+
+| Bifrost key configured? | Manifest location |
+|-------------------------|-------------------|
+| Yes | `<dotfiles_path>/.heimdal/secrets_manifest.json.enc` (encrypted) |
+| No | `<dotfiles_path>/.heimdal/secrets_manifest.json` (plaintext names only) |
+
+The encrypted manifest is re-encrypted with a new manifest subkey whenever the bifrost key changes. See [Encryption Key Management](Encryption-Key-Management).
+
+**Secret value storage by platform:**
 
 | Platform | Backend |
 |----------|---------|
@@ -42,7 +51,7 @@ Secret values are:
 - Encrypted at rest by the OS
 - Never stored in `heimdal.yaml` or committed to Git
 - Per-machine — each machine must have its secrets set independently
-- Accessible in templates via `{{ secrets.NAME }}`
+- Accessible in templates via `{{ secret:NAME }}`
 
 ## Commands
 
@@ -99,7 +108,7 @@ Total: 3 secrets
 
 ## Using Secrets in Templates
 
-Once a secret is stored, reference it in any template with the `{{ secrets.NAME }}` syntax:
+Once a secret is stored, reference it in any template with the `{{ secret:NAME }}` syntax:
 
 **Store secrets:**
 ```bash
@@ -110,9 +119,9 @@ heimdal secret add db_password --value "supersecret"
 **Template `.env.tmpl`:**
 ```bash
 # Machine: {{ hostname }}
-GITHUB_TOKEN={{ secrets.github_token }}
+GITHUB_TOKEN={{ secret:github_token }}
 DB_HOST={{ db_host }}
-DB_PASSWORD={{ secrets.db_password }}
+DB_PASSWORD={{ secret:db_password }}
 ```
 
 **`heimdal.yaml`:**
@@ -151,7 +160,7 @@ heimdal secret add git_signing_key --value "ABC123"
 [user]
     name = {{ name }}
     email = {{ email }}
-    signingkey = {{ secrets.git_signing_key }}
+    signingkey = {{ secret:git_signing_key }}
 
 [commit]
     gpgsign = true
@@ -167,8 +176,8 @@ heimdal secret add aws_secret_access_key --value "wJalrXUtnFEMI/..."
 **`.aws/credentials.tmpl`:**
 ```ini
 [default]
-aws_access_key_id = {{ secrets.aws_access_key_id }}
-aws_secret_access_key = {{ secrets.aws_secret_access_key }}
+aws_access_key_id = {{ secret:aws_access_key_id }}
+aws_secret_access_key = {{ secret:aws_secret_access_key }}
 region = {{ aws_region }}
 ```
 
@@ -316,7 +325,7 @@ heimdal secret add api_key --value "your_value"
 
 This is normal security behavior. Click "Always Allow" in the Keychain Access prompt to grant permanent access.
 
-### Template Renders `{{ secrets.NAME }}` as Literal Text
+### Template Renders `{{ secret:NAME }}` as Literal Text
 
 The secret is not set on this machine. Fix:
 

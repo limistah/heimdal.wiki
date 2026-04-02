@@ -13,6 +13,8 @@
 - [Template System](Template-System)
 - [Secret Management](Secret-Management)
 - [Git Sync](Git-Sync)
+- [History Sync](History-Sync)
+- [Encryption Key Management](Encryption-Key-Management)
 
 ## CLI Reference
 

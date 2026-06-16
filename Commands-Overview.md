@@ -14,6 +14,7 @@ Complete reference of all Heimdal CLI commands.
 - [Secret Management](#secret-management)
 - [Encryption Key Management](#encryption-key-management)
 - [History Sync](#history-sync)
+- [macOS Defaults Sync](#macos-defaults-sync)
 - [State Management](#state-management)
 - [Automation](#automation)
 - [Global Flags](#global-flags)
@@ -31,6 +32,7 @@ Complete reference of all Heimdal CLI commands.
 | **Secrets** | `secret` | Manage sensitive data |
 | **Encryption** | `key` | Bifrost key management |
 | **History** | `history` | Cross-machine shell history sync |
+| **Defaults** | `defaults` | macOS preferences export/import/sync (macOS only) |
 | **State** | `state` | Inspect and manage state |
 | **Automation** | `autosync` | Background sync |
 
@@ -113,6 +115,8 @@ heimdal apply [--dry-run] [--force] [--backup] [--dotfiles-only] [--packages-onl
 | `--packages-only` | Skip symlinks and templates, only install packages |
 
 **Conflict behavior:** If a file already exists at a symlink target, Heimdal exits with an error unless `--force` or `--backup` is specified.
+
+**macOS defaults:** When `defaults.enabled: true` in `heimdal.yaml`, apply automatically exports macOS preference domains after the templates stage. See [macOS Defaults Sync](macOS-Defaults-Sync).
 
 ### `heimdal validate`
 
@@ -610,15 +614,76 @@ heimdal autosync status
 
 ---
 
+## macOS Defaults Sync
+
+> macOS only. Requires a `defaults:` section in `heimdal.yaml`. See [macOS Defaults Sync](macOS-Defaults-Sync) for full details.
+
+### `heimdal defaults diff`
+
+Compare live system preferences against exported plist files.
+
+```bash
+heimdal defaults diff [--all]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--all` / `-a` | Show all differences, not just conflicting keys |
+
+### `heimdal defaults export`
+
+Export preference domains to plist files in the dotfiles repo.
+
+```bash
+heimdal defaults export [--dry-run] [domains...]
+```
+
+| Flag/Arg | Description |
+|----------|-------------|
+| `[domains...]` | Specific domains to export. Default: all domains matching config filters. |
+| `--dry-run` / `-n` | Preview without writing files |
+
+### `heimdal defaults import`
+
+Import plist files from the dotfiles repo into the live system.
+
+```bash
+heimdal defaults import [--dry-run] [--force] [domains...]
+```
+
+| Flag/Arg | Description |
+|----------|-------------|
+| `[domains...]` | Specific domains to import. Default: all with exported plist files. |
+| `--force` / `-f` | Skip interactive prompts, import all immediately |
+| `--dry-run` / `-n` | Preview without modifying the system |
+
+### `heimdal defaults sync`
+
+Interactively diff all domains and apply your per-domain resolutions.
+
+```bash
+heimdal defaults sync [--dry-run]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--dry-run` / `-n` | Preview without applying changes |
+
+---
+
 ## Global Flags
 
 Available for all commands:
 
 | Flag | Short | Description |
 |------|-------|-------------|
-| `--verbose` | `-v` | Enable verbose logging |
+| `--verbose` | `-v` | Enable verbose output — prints per-file symlink operations, hook details, and stage announcements |
+| `--quiet` | `-q` | Suppress all output. Mutually exclusive with `--verbose`. |
+| `--no-color` | | Disable colored output |
 | `--help` | `-h` | Show command help |
 | `--version` | `-V` | Show version |
+
+`--verbose` and `--quiet` are mutually exclusive. Using both produces an error.
 
 ---
 

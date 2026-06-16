@@ -13,6 +13,9 @@
 - [Template System](Template-System)
 - [Secret Management](Secret-Management)
 - [Git Sync](Git-Sync)
+- [History Sync](History-Sync)
+- [Encryption Key Management](Encryption-Key-Management)
+- [macOS Defaults Sync](macOS-Defaults-Sync)
 
 ## CLI Reference
 

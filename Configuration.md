@@ -15,6 +15,7 @@ Complete reference for `heimdal.yaml` — the single configuration file that dri
 - [Hooks](#hooks)
 - [Ignore Patterns](#ignore-patterns)
 - [Profile Inheritance](#profile-inheritance)
+- [macOS Defaults](#macos-defaults)
 - [Validation](#validation)
 - [Complete Example](#complete-example)
 
@@ -280,6 +281,33 @@ profiles:
     ignore: [".DS_Store", "*.md"]
 ```
 
+## macOS Defaults
+
+> macOS only. Ignored on other platforms.
+
+Control how Heimdal exports and imports macOS preference domains (plist files). See [macOS Defaults Sync](macOS-Defaults-Sync) for full details.
+
+```yaml
+defaults:
+  enabled: true
+  include:
+    - com.apple.dock
+    - com.apple.finder
+    - com.apple.NSGlobalDomain
+  exclude:
+    - com.apple.Safari.SandboxBroker
+  path: macos-defaults
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | bool | `true` | Enable defaults sync. Set to `false` to disable without removing the section. |
+| `include` | string[] | `[]` | Domains to process. If empty, all non-excluded domains are included. |
+| `exclude` | string[] | `[]` | Domains to exclude. Takes precedence over `include`. |
+| `path` | string | `macos-defaults` | Subdirectory within the dotfiles repo for exported plist files. |
+
+When `enabled: true`, `heimdal apply` automatically exports all matching domains after the templates stage. Use `heimdal defaults diff/import/sync` for manual control.
+
 ## Validation
 
 ```bash
@@ -310,6 +338,15 @@ heimdal:
 packages:
   common: [git, curl, vim]
   homebrew: [mas]
+
+# macOS preferences sync (macOS only, ignored elsewhere)
+defaults:
+  enabled: true
+  include:
+    - com.apple.dock
+    - com.apple.finder
+    - com.apple.NSGlobalDomain
+  path: macos-defaults
 
 profiles:
   default:

@@ -275,7 +275,7 @@ git push
 ### How do I set up automatic sync?
 
 ```bash
-heimdal autosync enable --interval 1h
+heimdal auto-sync enable --interval 1h
 ```
 
 ### What if I have Git merge conflicts?

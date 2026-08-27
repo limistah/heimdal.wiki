@@ -34,7 +34,7 @@ Complete reference of all Heimdal CLI commands.
 | **History** | `history` | Cross-machine shell history sync |
 | **Defaults** | `defaults` | macOS preferences export/import/sync (macOS only) |
 | **State** | `state` | Inspect and manage state |
-| **Automation** | `autosync` | Background sync |
+| **Automation** | `auto-sync` | Background sync |
 
 > Heimdal does not provide `push`, `pull`, `branch`, or `remote` commands. Use native Git commands for those operations. Heimdal provides `commit` (auto-message, optional push), `sync` (pull + apply), and `status` (dotfiles-aware).
 
@@ -546,11 +546,16 @@ heimdal state lock-info
 
 ### `heimdal state unlock`
 
-Release a stuck state lock.
+Release a stuck state lock. Requires `--force` — without it, the command
+only prints a reminder and makes no change.
 
 ```bash
-heimdal state unlock
+heimdal state unlock --force
 ```
+
+| Flag | Description |
+|------|-------------|
+| `--force` / `-f` | Actually remove the lock file. Required — a plain `heimdal state unlock` is a no-op. |
 
 ### `heimdal state check-drift`
 
@@ -584,32 +589,32 @@ heimdal state history [--limit N]
 
 ## Automation
 
-### `heimdal autosync enable`
+### `heimdal auto-sync enable`
 
 Enable automatic background synchronization.
 
 ```bash
-heimdal autosync enable [--interval 1h]
+heimdal auto-sync enable [--interval 1h]
 ```
 
 | Flag | Description |
 |------|-------------|
 | `--interval <dur>` | Sync interval, e.g. `30m`, `1h`, `24h` (default: `1h`) |
 
-### `heimdal autosync disable`
+### `heimdal auto-sync disable`
 
 Disable automatic background synchronization.
 
 ```bash
-heimdal autosync disable
+heimdal auto-sync disable
 ```
 
-### `heimdal autosync status`
+### `heimdal auto-sync status`
 
-Show whether autosync is enabled and when the next sync is scheduled.
+Show whether auto-sync is enabled and when the next sync is scheduled.
 
 ```bash
-heimdal autosync status
+heimdal auto-sync status
 ```
 
 ---

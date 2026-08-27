@@ -339,8 +339,8 @@ The state file is at `~/.heimdal/state.json` — it is **not** inside your dotfi
 ### Stuck State Lock
 
 ```bash
-heimdal state lock-info   # inspect the lock
-heimdal state unlock      # release a stuck lock
+heimdal state lock-info           # inspect the lock
+heimdal state unlock --force      # release a stuck lock (--force is required)
 ```
 
 ### Configuration Drift

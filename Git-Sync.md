@@ -185,16 +185,16 @@ Enable automatic background synchronization:
 
 ```bash
 # Enable hourly sync
-heimdal autosync enable --interval 1h
+heimdal auto-sync enable --interval 1h
 
 # Enable every 30 minutes
-heimdal autosync enable --interval 30m
+heimdal auto-sync enable --interval 30m
 
 # Check status
-heimdal autosync status
+heimdal auto-sync status
 
 # Disable
-heimdal autosync disable
+heimdal auto-sync disable
 ```
 
 ## Rollback
@@ -367,7 +367,7 @@ heimdal commit -m "message" --push  # stage all + commit + push
 heimdal status                   # dotfiles-aware status
 heimdal diff                     # uncommitted changes
 heimdal rollback                 # revert to previous state
-heimdal autosync enable --interval 1h
+heimdal auto-sync enable --interval 1h
 
 # Use native Git for these
 git push

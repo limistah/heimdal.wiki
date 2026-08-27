@@ -71,7 +71,7 @@ Packages are defined in `heimdal.yaml` under each profile's `packages:` section.
 
 - `heimdal sync` pulls from remote and applies config
 - `heimdal commit` stages and commits with optional push
-- `heimdal autosync` for background automation
+- `heimdal auto-sync` for background automation
 - All Git operations shell out to the `git` binary
 
 [Learn more](Git-Sync)

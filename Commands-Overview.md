@@ -116,6 +116,12 @@ heimdal apply [--dry-run] [--force] [--backup] [--dotfiles-only] [--packages-onl
 
 **Conflict behavior:** If a file already exists at a symlink target, Heimdal exits with an error unless `--force` or `--backup` is specified.
 
+**Git submodules:** Before anything else, apply checks out any uninitialized git submodules in the dotfiles repo (`git submodule update --init --recursive`), so dotfiles kept in submodules (e.g. oh-my-zsh, tmuxifier) exist before they're linked or sourced.
+
+**Passwords:** Run apply as your normal user, not with `sudo`. If any package needs administrator rights, Heimdal asks for your password once, before installing. See [Administrator Passwords](Package-Management#administrator-passwords-sudo).
+
+**Install report:** After installing, apply prints a summary (installed / already installed / failed) and records it for `heimdal packages report`; full error output goes to `~/.heimdal/logs/`.
+
 **macOS defaults:** When `defaults.enabled: true` in `heimdal.yaml`, apply automatically exports macOS preference domains after the templates stage. See [macOS Defaults Sync](macOS-Defaults-Sync).
 
 ### `heimdal validate`
@@ -220,6 +226,21 @@ heimdal packages info <name>
 
 Shells out to the native PM's info command (e.g., `brew info`, `apt show`).
 
+#### `packages report`
+
+Show what the last `heimdal apply` installed, skipped (already installed) and failed, with each failure's error message.
+
+```bash
+heimdal packages report [--failed] [--json]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--failed` | Show only failed packages |
+| `--json` | Print the report as JSON |
+
+The complete output of each failed install is in the log file named at the bottom of the report (`~/.heimdal/logs/install-<timestamp>.log`). See [Install Report](Package-Management#install-report).
+
 ---
 
 ## Git Operations
@@ -267,7 +288,7 @@ heimdal sync [--dry-run]
 |------|-------------|
 | `--dry-run` | Show what would be synced without making changes |
 
-Steps: pull from remote → resolve conflicts → `heimdal apply`.
+Steps: pull from remote → resolve conflicts → `heimdal apply` (which first checks out any new git submodules).
 
 > To push local changes, use `heimdal commit --push` or `git push`.
 

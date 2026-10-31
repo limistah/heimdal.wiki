@@ -80,6 +80,8 @@ heimdal profile switch default
 heimdal apply
 ```
 
+If your dotfiles repo uses git submodules (e.g. oh-my-zsh, tmuxifier, tpm), you don't need `--recurse-submodules` on the clone: `heimdal apply` checks out any uninitialized submodules before linking.
+
 ## Heimdal Git Commands
 
 ### `heimdal status`
@@ -140,7 +142,7 @@ Steps:
 2. Resolve conflicts (manual intervention required for merge conflicts)
 3. Flush and encrypt any pending shell history entries (if bifrost key is configured and `history.sync: true`)
 4. Rebuild the local history cache from all machines' encrypted history files
-5. Run `heimdal apply`
+5. Run `heimdal apply` — which first checks out any submodules that aren't initialized yet (including ones newly added upstream)
 
 To disable history sync during `heimdal sync`, set `history.sync: false` in `heimdal.yaml`. See [History Sync](History-Sync) for details.
 

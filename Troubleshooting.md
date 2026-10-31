@@ -140,10 +140,23 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 ### Permission Denied Installing Package
 
-**APT/DNF (Linux):** These require `sudo`. Heimdal will prompt for it when needed. If it doesn't, install manually:
+**APT/DNF/Pacman/APK (Linux):** These need administrator rights. Run `heimdal apply` as your normal user — Heimdal asks for your password once, before installing, and runs these package managers through `sudo` itself. If the prompt was cancelled or the run wasn't interactive (e.g. auto-sync), those packages are reported as failed; run `sudo -v` and apply again.
+
+### Password Prompt Missing or Apply Seems Hung
+
+Older versions ran installs behind the progress bar, so a `sudo` prompt from a package (often a Homebrew cask with a `.pkg` installer) was drawn over and the run looked frozen. Upgrade Heimdal — it now asks for the password up front and installs can't wait on hidden prompts. As a workaround on old versions, run `sudo -v` immediately before `heimdal apply`.
+
+### "Running Homebrew as root is extremely dangerous"
+
+Every Homebrew package fails with this when `heimdal apply` is run with `sudo`. Run it without `sudo`. Current versions also detect `sudo` and run Homebrew as your user.
+
+### Seeing Why Packages Failed
+
 ```bash
-sudo apt-get install <package>
+heimdal packages report --failed     # failures with their error messages
 ```
+
+The full output of every failed install from the last run is in `~/.heimdal/logs/install-<timestamp>.log`.
 
 **Homebrew (macOS):**
 ```bash

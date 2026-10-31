@@ -10,6 +10,8 @@ Heimdal provides a unified interface for managing packages across multiple packa
 - [Package Search](#package-search)
 - [Configuration](#configuration)
 - [Top-Level Packages](#top-level-packages)
+- [Administrator Passwords (sudo)](#administrator-passwords-sudo)
+- [Install Report](#install-report)
 - [Troubleshooting](#troubleshooting)
 
 ## Overview
@@ -76,6 +78,19 @@ heimdal packages list --installed
 # Shells out to the native PM's info command
 heimdal packages info neovim
 ```
+
+### Show What the Last Apply Did
+
+```bash
+# Installed, already-installed and failed packages from the last `heimdal apply`
+heimdal packages report
+
+# Only failures (with their error messages), or the whole report as JSON
+heimdal packages report --failed
+heimdal packages report --json
+```
+
+See [Install Report](#install-report).
 
 ## Package Search
 
@@ -161,7 +176,51 @@ profiles:
 
 On a macOS machine running the `work` profile, Heimdal installs: `git`, `curl`, `vim` (common), `mas` (homebrew top-level), `ripgrep` (common from default), and `slack` (homebrew from work).
 
+## Administrator Passwords (sudo)
+
+Run `heimdal apply` as your normal user — **not** with `sudo`.
+
+Some installs need administrator rights: every `apt`, `dnf`, `pacman` and `apk` install, and Homebrew casks that ship a `.pkg` installer or write to `/Library`. When the planned installs include any of these, Heimdal:
+
+1. Pauses the progress display and asks for your password **once**, before anything installs:
+   ```
+     🔐 Some packages need administrator rights to install.
+        Password for you:
+   ```
+   If you already ran `sudo` recently, there is no prompt.
+2. Keeps that sudo session alive in the background until installs finish, so long runs don't time out half-way.
+3. Runs `apt-get`/`dnf`/`pacman`/`apk` through `sudo -n` (non-interactive), one at a time, so they don't fight over the package database lock. Homebrew, `mas` and language toolchains still run in parallel as your user.
+
+Installs never read from the keyboard, so a password prompt can no longer hide behind the progress bar and hang the run. If no sudo session is available (wrong password, cancelled prompt, or a non-interactive run such as auto-sync), root-only packages are reported as failed with a clear message instead of being attempted, and everything else still installs. For non-interactive runs, run `sudo -v` first.
+
+**If you do run `sudo heimdal apply`**, Heimdal warns and runs Homebrew, `mas` and toolchains as the user who invoked sudo (Homebrew refuses to run as root), and keeps `~/.heimdal` files owned by that user.
+
+## Install Report
+
+Every `heimdal apply` (and therefore `heimdal sync`) records what happened to each package:
+
+- **Installed** — installed during this run
+- **Already installed** — skipped because the package manager reports it present
+- **Failed** — with the error message from the package manager
+
+After the install stage, Heimdal prints a one-line summary such as `3 installed, 41 already installed, 1 failed`. Failures that share the same error are grouped into one line listing the affected packages, and long errors are trimmed in the terminal.
+
+The full record is kept in two places:
+
+| Where | What |
+|-------|------|
+| `heimdal packages report` | Last run's installed / already installed / failed lists, from `~/.heimdal/state.json` |
+| `~/.heimdal/logs/install-<timestamp>.log` | Plain-text log with the **complete** stdout and stderr of every failed install (last 20 runs kept) |
+
 ## Troubleshooting
+
+### Homebrew can't run as root
+
+```
+Error: Running Homebrew as root is extremely dangerous and no longer supported.
+```
+
+You ran `heimdal apply` with `sudo`. Run it without `sudo` — Heimdal asks for your password itself when a package needs it. (Current versions also drop Homebrew back to your user automatically when run under `sudo`.)
 
 ### Package manager not found
 
